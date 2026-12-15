@@ -1,7 +1,7 @@
-name: Software verification
+name: Real local-state verification (no broker mocks)
 on: [push, pull_request]
 jobs:
-  test:
+  local-state:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]

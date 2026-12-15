@@ -1,6 +1,5 @@
 """Official MT5 read-only integration. No order_send path exists in this milestone."""
-from dataclasses import dataclass, asdict
-from datetime import datetime, timezone
+from dataclasses import dataclass
 import math
 import re
 import time
@@ -43,10 +42,8 @@ class MT5Broker:
         if (account.login != self.settings.expected_login or
                 account.server != self.settings.expected_server):
             raise BrokerError("Account identity mismatch")
-        if "exness" not in account.company.casefold():
+        if "exness" not in (account.company or "").casefold():
             raise BrokerError("Account broker is not identified as Exness")
-        if not account.trade_allowed or not account.trade_expert:
-            raise BrokerError("Account does not permit expert trading")
         return account
 
     def quote(self, symbol):
@@ -113,3 +110,54 @@ class MT5Broker:
 
     def shutdown(self):
         self.api.shutdown()
+
+    def all_positions(self):
+        self.account()
+        value = self.api.positions_get()
+        if value is None:
+            raise BrokerError("Position query failed; state is unknown")
+        return tuple(value)
+
+    def pending_orders(self):
+        self.account()
+        value = self.api.orders_get()
+        if value is None:
+            raise BrokerError("Pending order query failed; state is unknown")
+        return tuple(value)
+
+    def deal_history(self, start, end):
+        self.account()
+        value = self.api.history_deals_get(start, end)
+        if value is None:
+            raise BrokerError("Deal history query failed; state is unknown")
+        return tuple(value)
+
+    def order_history(self, start, end):
+        self.account()
+        value = self.api.history_orders_get(start, end)
+        if value is None:
+            raise BrokerError("Order history query failed; state is unknown")
+        return tuple(value)
+
+    def position_risk(self, position):
+        """Broker-valued remaining price loss to SL, excluding unverified future fees.
+
+        This observation is not an independent execution approval.
+        """
+        self.account()
+        if position.type not in (self.api.POSITION_TYPE_BUY, self.api.POSITION_TYPE_SELL):
+            raise BrokerError("Unsupported position side")
+        if not math.isfinite(position.volume) or position.volume <= 0 or not math.isfinite(position.sl) or position.sl <= 0:
+            raise BrokerError("Position missing valid volume or stop")
+        tick = self.quote(position.symbol)
+        buy = position.type == self.api.POSITION_TYPE_BUY
+        current = tick.bid if buy else tick.ask
+        if (buy and position.sl >= current) or (not buy and position.sl <= current):
+            raise BrokerError("Stop is on or beyond the current executable quote")
+        value = self.api.order_calc_profit(
+            self.api.ORDER_TYPE_BUY if buy else self.api.ORDER_TYPE_SELL,
+            position.symbol, position.volume, current, position.sl)
+        if value is None or not math.isfinite(value) or value > 0:
+            raise BrokerError("Cannot value remaining stop risk in account currency")
+        self.account()
+        return -value

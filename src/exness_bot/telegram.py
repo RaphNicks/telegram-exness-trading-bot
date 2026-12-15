@@ -2,8 +2,13 @@
 import json
 import urllib.request
 import urllib.error
+from datetime import datetime, timezone
 
-COMMANDS = "/start /status /scan /positions /performance /history /risk /settings /pause /resume /closeall /emergency /help"
+from .broker import BrokerError
+from .ledger import recent_deals
+from .reporting import account_deal_cashflow
+
+COMMANDS = "/start /status /scan /positions /performance /history /risk /settings /pause /resume /closeall /emergency /reconcile /help"
 
 
 class TelegramAPI:
@@ -25,8 +30,9 @@ class TelegramAPI:
 
 
 class Controller:
-    def __init__(self, settings, store, gate, broker=None):
+    def __init__(self, settings, store, gate, broker=None, monitor=None):
         self.settings, self.store, self.gate, self.broker = settings, store, gate, broker
+        self.monitor = monitor
 
     def handle(self, update):
         message = update.get("message", {})
@@ -50,6 +56,11 @@ class Controller:
             return self.gate.resume()
         if command == "/closeall":
             return "Close-all disabled in this read-only milestone. No positions have been closed. Use MT5 for emergency manual closure."
+        if command == "/reconcile":
+            if not self.monitor:
+                return "Broker monitor unavailable. Entries blocked; no reconciliation performed."
+            result = self.monitor.tick(force=True)
+            return self.observation_text() if result is not None else "Observation failed; positions unknown. Entries blocked."
         if command == "/scan":
             if not self.broker:
                 return "MT5 unavailable. No scan performed."
@@ -59,22 +70,49 @@ class Controller:
         if command in ("/status", "/start"):
             status = "not connected"
             if self.broker:
-                a = self.broker.account()
-                status = f"DEMO | balance {a.balance} | equity {a.equity} {a.currency}"
-            return f"DEMO ONLY / READ ONLY\nMT5: {status}\nEntries: BLOCKED\nEmergency: {self.store.get('emergency', False)}\nStrategy: unvalidated\n" + self.risk_text()
+                try:
+                    a = self.broker.account()
+                    status = f"DEMO | balance {a.balance} | equity {a.equity} {a.currency}"
+                except BrokerError:
+                    status = "unavailable; account and positions unknown"
+            return f"DEMO ONLY / READ ONLY\nMT5: {status}\nEntries: BLOCKED\nEmergency: {self.store.get('emergency', False)}\nStrategy: unvalidated\n" + self.observation_text() + '\n' + self.risk_text()
         if command == "/positions":
             if not self.broker:
                 return "MT5 unavailable; positions unknown (not zero)."
             positions = self.broker.positions()
-            return ("\n".join(f"{p.ticket} {p.symbol} volume={p.volume} SL={p.sl} TP={p.tp}" for p in positions) or "No bot-tagged positions.")[:3500]
-        if command in ("/performance", "/history"):
-            return "Trading ledger not integrated. No verified performance or trade history is available."
+            return ("\n".join(f"{p.ticket} {p.symbol} volume={p.volume} SL={p.sl} TP={p.tp}" for p in positions) or "No bot-tagged positions in this read. Magic/comment tags do not prove ownership.")[:3500]
+        if command == "/history":
+            deals = recent_deals(self.store)
+            if not deals:
+                return "No deals in the observed local ledger. This does not prove no past account activity."
+            return ("PRIVATE account deal observations, not completed bot trades (may be stale):\n" +
+                "\n".join(f"ticket={d['ticket']} {d.get('symbol', '')} profit={d.get('profit', 0)} commission={d.get('commission', 0)} swap={d.get('swap', 0)} fee={d.get('fee', 0)}" for d in deals))[:3500]
+        if command == "/performance":
+            data = account_deal_cashflow(self.store)
+            if data is None:
+                return "No broker ledger observation yet; strategy performance unknown."
+            return (f"Observed account deals: {data['deals']}\nComponents: {data['components']}\n"
+                    f"Sum: {data['sum_components']:.2f} (observed account currency)\n"
+                    f"{data['scope']}\n{data['coverage']}\nNo bot win rate, equity returns or completed-trade statistics are claimed.")
         if command in ("/risk", "/settings"):
             return self.risk_text() + "\nRead-only; edit validated environment configuration and restart."
         return COMMANDS
+
+    def observation_text(self):
+        observation = self.store.get('reconciliation', {})
+        when = observation.get('observed_at_utc')
+        fresh = False
+        if when and self.store.get('reconciliation_session_valid', False):
+            age = (datetime.now(timezone.utc)-datetime.fromisoformat(when)).total_seconds()
+            fresh = 0 <= age <= 45 and observation.get('observation_complete', False)
+        return (f"Ledger: {'recent read-only observation' if fresh else 'unavailable/stale/unreconciled'}\n"
+                f"Last observed: {when or 'never'}\n"
+                f"All-account positions/orders: {observation.get('positions_all', '?')}/{observation.get('pending_orders_all', '?')}\n"
+                f"Blockers: {', '.join(observation.get('blockers', [])) or 'state unknown'}")
 
     def risk_text(self):
         s = self.settings
         return (f"Demo risk/trade {s.risk_per_trade:.1%}; daily loss {s.daily_loss_limit:.1%}; "
                 f"open risk {s.max_open_risk:.1%}; max positions {s.max_positions}; "
-                f"per instrument {s.max_per_symbol}. Current exposure NOT RECONCILED.")
+                f"per instrument {s.max_per_symbol}. " +
+                "Risk approval UNAVAILABLE: observed stop-price risk excludes unverified costs; daily midnight baseline not verified.")

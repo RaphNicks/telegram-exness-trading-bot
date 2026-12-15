@@ -10,7 +10,7 @@ requires-python = ">=3.11,<3.14"
 dependencies = []
 
 [project.optional-dependencies]
-mt5 = ["MetaTrader5==5.0.5488; sys_platform == 'win32'"]
+mt5 = ["MetaTrader5==5.0.5488; sys_platform == 'win32'", "numpy==2.4.6; sys_platform == 'win32'"]
 
 [project.scripts]
 exness-bot = "exness_bot.cli:main"
