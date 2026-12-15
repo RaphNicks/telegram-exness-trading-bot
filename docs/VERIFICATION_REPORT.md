@@ -1,0 +1,59 @@
+# Verification report — 2026-12-15
+
+## Evidence
+
+Dedicated GitHub repository confirmed using authenticated `gh repo view`:
+`RaphNicks/telegram-exness-trading-bot`, default branch `main`. Initial commit
+`e5fc018e9851623cb53226cca6a35bc1d76f5bfc`. Work uses assigned branch
+`arena/d55ab94b-telegram-exness-trading-bot`; no other project was modified.
+
+Python 3.11 editable installation succeeded in an isolated development venv.
+24 unittest methods passed; offline CLI startup returned exit 0, schema 1,
+demo-read-only and entries blocked. Actual MT5/Telegram access did not occur.
+The pinned MT5 release was checked for existence in PyPI; installation/execution
+of its Windows wheel was NOT VERIFIED.
+
+## Acceptance matrix
+
+| Requirement | Status | Evidence / missing work |
+|---|---|---|
+| Application startup | VERIFIED OFFLINE ONLY | CLI check initializes state/logging and exits 0 |
+| Authorized Telegram responses | MOCK/SOFTWARE ONLY | handler tests; actual Bot API NOT VERIFIED |
+| Unauthorized Telegram rejection | MOCK/SOFTWARE ONLY | sender/chat mismatch tests |
+| Actual MT5 connectivity | NOT VERIFIED | Windows terminal/demo account unavailable |
+| Dynamic crypto discovery | MOCK/SOFTWARE ONLY | metadata candidate discovery; none execution eligible |
+| Market data retrieval | NOT VERIFIED | bars adapter exists; fixture validation tested |
+| Reproducible strategy decisions | NOT IMPLEMENTED | research protocol only |
+| Risk calculations | SOFTWARE TESTED | pure sizing tests, not integrated broker risk |
+| Invalid orders rejected | EXECUTION BLOCKED | no submission path; broker rejection flow not implemented |
+| Actual demo execution | NOT IMPLEMENTED / NOT VERIFIED | no order_send path |
+| Position reconciliation after restart | NOT IMPLEMENTED | read filter/intent persistence are not reconciliation |
+| Emergency stop | SOFTWARE TESTED | persistent latch and blocked submission; no broker mutation |
+| Performance reports | NOT IMPLEMENTED | no actual trade ledger/backtests |
+| Connection interruption recovery | PARTIAL | polling backoff; automatic MT5 recovery not implemented |
+| Live remains disabled | IMPLEMENTED / SOFTWARE TESTED | live config and non-demo binding rejected; no orders |
+| Windows process lifecycle | NOT VERIFIED | wrappers prepared, Linux smoke only |
+
+## Phase status
+
+1. Foundation implemented at initial scope; complete normalized trading schema pending.
+2. Read-only MT5 groundwork implemented; actual integration, sessions/ticks/history pending.
+3. Research protocol drafted; data, candidates and backtester pending.
+4. Pure risk groundwork and blocked safety gate; execution/management/reconciliation pending.
+5. Read-only Telegram surface implemented; actual API integration and notifications pending.
+6. Offline foundation tests passed; full integration pending.
+7. Demo readiness NOT ACHIEVED.
+8. Production readiness NOT ACHIEVED; VPS work intentionally deferred.
+
+## Genuine external blockers
+
+- A Windows host running the official MT5 terminal with a privately authenticated,
+  expected Exness demo account is necessary for actual broker evidence.
+- Actual Exness historical data and cost/specification coverage are needed before
+  research conclusions. No proxy data or fabricated backtests will be substituted.
+- A privately configured bot token and explicit numeric owner ID are necessary for
+  real Telegram testing. Do not post these credentials in issues or source files.
+
+These blockers do not prevent further simulator, ledger and mocked-execution
+engineering. They do prevent claiming verified broker connectivity, profitability,
+demo readiness or completion. The project remains a first foundation milestone.

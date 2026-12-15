@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import math
 import os
@@ -8,7 +8,7 @@ import os
 class Settings:
     state_dir: Path = Path("var")
     owner_id: int = 0
-    token: str = ""
+    token: str = field(default="", repr=False)
     expected_login: int = 0
     expected_server: str = ""
     terminal_path: str = ""
