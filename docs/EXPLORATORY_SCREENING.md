@@ -80,3 +80,23 @@ and script and records every candidate, scenario assumption, split and skip reas
 No winner is selected, no test results are exposed and strategy approval is always
 false. The production acceptance requirements remain unmet even if every candidate
 has positive exploratory validation performance.
+
+## Existing-run diagnostics
+
+`scripts/diagnose_mt5_screen.py` reads existing run.json and trades.csv only; it
+neither regenerates signals nor reads reserved-test bars. Default is the latest
+saved run, or choose `--run`. It verifies trade counts, per-cell net sums and fee
+arithmetic against saved summaries before reporting. It writes DIAGNOSTICS.md,
+diagnostics.csv and diagnostics.json without changing original simulation files.
+Hashes identify the source files but are not independent proof of broker provenance.
+
+The report includes ALL validation timeframe and symbol groups, not a winner list.
+Its pre-fee measure still includes spread and slippage: these cannot be separately
+attributed from the current trade export. Commission/carry are modeled assumptions,
+not actual broker expenses. Train and validation groups are both saved in JSON/CSV.
+Fewer-than-30 flags are warnings, not a minimum sample sufficiency test. Positive
+cells are not permission to tune a strategy on this validation sample. No final-test
+metrics are computed. No-trade groups are retained as N/A rather than dropped.
+
+Only syntax/help were checked in the development environment; actual execution on
+the owner's saved trades is pending. No mock/synthetic records were used.

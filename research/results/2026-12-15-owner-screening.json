@@ -1,0 +1,22 @@
+{
+  "evidence": "OWNER_REPORTED_EXPLORATORY_SCREEN_SUMMARY",
+  "independently_recomputed": false,
+  "raw_csv_available_in_development_environment": false,
+  "source_screen_script_commit": "6a611983c5dfc6694e7f5ab46b7dc432ed20fe0a",
+  "collection_id": "exness-demo-20261215T134732Z",
+  "run_id": "screening-20261215T140457597074Z",
+  "cost_assumptions_bps": {"slippage_per_side": 2, "commission_per_side": 1, "adverse_carry_per_day": 1},
+  "train_utc": ["2026-10-18T07:50:00+00:00", "2026-11-22T06:08:00+00:00"],
+  "validation_utc": ["2026-11-22T06:08:00+00:00", "2026-12-03T21:34:00+00:00"],
+  "test_evaluated": false,
+  "results": [
+    {"candidate": "trend_pullback", "train_trades": 2341, "validation_trades": 731, "validation_mean_r_rounded": -0.2376},
+    {"candidate": "volatility_breakout", "train_trades": 2195, "validation_trades": 713, "validation_mean_r_rounded": -0.3376},
+    {"candidate": "range_fade", "train_trades": 25, "validation_trades": 10, "validation_mean_r_rounded": -0.7172},
+    {"candidate": "momentum_acceleration", "train_trades": 3332, "validation_trades": 1052, "validation_mean_r_rounded": -0.2880},
+    {"candidate": "mean_reversion", "train_trades": 2617, "validation_trades": 870, "validation_mean_r_rounded": -0.2529},
+    {"candidate": "market_structure", "train_trades": 2416, "validation_trades": 797, "validation_mean_r_rounded": -0.2164}
+  ],
+  "decision": "NO_CANDIDATE_APPROVED; do not enable entries or select the least-negative candidate",
+  "limitations": ["Approximately 58 days, not 90", "Costs are hypothetical, not verified broker charges", "Trade counts pool correlated symbols and overlapping timeframes", "Not a lot-sized account-currency backtest", "Summary values supplied by owner and rounded to four decimals"]
+}

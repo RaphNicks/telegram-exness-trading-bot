@@ -1,7 +1,10 @@
 # Backtesting status and contract
 
-A dedicated simulator is **not implemented**. There are no actual historical Exness
-results or generated trading CSV reports. Test fixtures are software tests only.
+A complete broker-aware account simulator is **not implemented**. The narrower
+exploratory real-bar screen now exports simulated trades and price-risk R reports.
+The owner reported negative pooled validation mean R for all six candidates under
+hypothetical costs; see research/STRATEGY_RESEARCH.md. These are not independently
+recomputed or verified account-currency performance results.
 
 Implementation must follow the [research protocol](../research/STRATEGY_RESEARCH.md):
 versioned manifests, next-bar executable-side entries, adverse gap/stop treatment,
@@ -21,5 +24,5 @@ SYNTHETIC SOFTWARE FIXTURE, DEMO FORWARD, or LIVE (prohibited in development).
 A narrower real-bar research screen is now implemented in
 `scripts/screen_mt5_strategies.py`. It is not the complete simulator described above.
 See [EXPLORATORY_SCREENING.md](EXPLORATORY_SCREENING.md) for price-risk R units,
-explicit hypothetical costs, reserved test interval and omissions. No empirical
-screening results have been received and no trading strategy is selected.
+explicit hypothetical costs, reserved test interval and omissions. Owner-reported empirical screening results are recorded in the research register;
+no trading strategy is selected.

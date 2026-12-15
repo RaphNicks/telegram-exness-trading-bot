@@ -1,8 +1,9 @@
 # Independent strategy research register
 
-**2026-12-15: protocol drafted; no empirical research runs performed.**
-No actual Exness history is available in this environment. No candidate is selected,
-accepted, rejected on performance grounds or implemented as an execution strategy.
+**2026-12-15: initial exploratory results received from the owner’s Windows run.**
+All six candidates have negative pooled validation mean R under the stated modeled
+costs. None is approved. Raw Exness CSVs remain on the owner’s laptop, not in this
+environment. These results are not a complete broker-aware account backtest.
 The previous CryptoFlow strategy was neither imported nor inspected.
 
 ## Pre-registered initial hypotheses (research specifications only)
@@ -88,3 +89,39 @@ validation are scored; the final 20% remains reserved. All scenarios require exp
 hypothetical cost inputs; no verified cost-adjusted edge or strategy approval exists.
 The earlier "Datasets: none" statement records the initial state in this development
 environment, not the subsequent owner-reported laptop collection.
+
+
+## First exploratory outcome — no candidate approved
+
+Owner-reported run `screening-20261215T140457597074Z`, using script commit
+`6a611983c5dfc6694e7f5ab46b7dc432ed20fe0a`:
+
+| Candidate | Train trades | Validation trades | Validation mean scenario R |
+|---|---:|---:|---:|
+| Trend pullback | 2341 | 731 | -0.2376 |
+| Volatility breakout | 2195 | 713 | -0.3376 |
+| Range fade | 25 | 10 | -0.7172 |
+| Momentum acceleration | 3332 | 1052 | -0.2880 |
+| Mean reversion | 2617 | 870 | -0.2529 |
+| Market structure | 2416 | 797 | -0.2164 |
+
+Train: October 18 07:50 UTC–November 22 06:08 UTC, 2026. Validation:
+November 22 06:08 UTC–December 3 21:34 UTC. Final 20% remains reserved, unscored.
+Scenario: spread from bars, slippage 2 bps/side, commission 1 bp/side, adverse
+carry 1 bp/day. These are NOT confirmed broker costs. Metrics are pooled across
+correlated instruments and timeframes; counts are not independent sample sizes.
+Range fade has only ten validation trades and cannot support a stable estimate.
+
+Decision: none advances to trading or final test. Negative results under this
+scenario do not prove that every individual market/timeframe or all future rules
+must lose. They provide no basis to choose a winner or relax assumptions until
+something looks profitable. No strategy parameter has been changed after this run.
+
+Next: descriptive timeframe/instrument and modeled-fee attribution from the SAME
+saved trades, implementation review, and verified historical cost/coverage evidence.
+This is diagnosis, not optimization. Even a positive subgroup is exploratory and
+would need separately registered confirmation on new data. Reusing validation for
+selection consumes that sample; the final interval must not become a tuning tool.
+
+Machine-readable transcription: results/2026-12-15-owner-screening.json. All results
+above are owner-reported rounded summaries, not independently recomputed here.

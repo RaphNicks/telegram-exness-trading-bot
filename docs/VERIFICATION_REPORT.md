@@ -107,3 +107,16 @@ normalized price-risk R, not account-currency returns, and cannot approve tradin
 Syntax compilation and --help succeeded; execution on actual CSVs and numerical
 behaviour are NOT VERIFIED here. No mocks/synthetic fixtures were used or run for
 this addition. See docs/EXPLORATORY_SCREENING.md for the limitations.
+
+## First owner-reported strategy screen
+
+Owner provided the summary for screening-20261215T140457597074Z. All six pooled
+validation mean R values are negative under the explicit hypothetical cost scenario.
+Recorded rounded values/trade counts in research/results/2026-12-15-owner-screening.json
+and research/STRATEGY_RESEARCH.md. No candidate advances; final 20% remains unscored.
+This proves neither a universal absence of edge nor actual broker profitability;
+raw trades have not been independently recomputed here.
+
+Added scripts/diagnose_mt5_screen.py for offline attribution of the EXISTING trades,
+without strategy changes or test-interval evaluation. Syntax/help passed. No mocks,
+synthetic data, broker execution or new numerical validation was performed here.
