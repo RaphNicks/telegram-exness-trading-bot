@@ -68,7 +68,9 @@ passes, keep entries disabled. Never relax thresholds merely to select a winner.
 
 ## Results / limitations
 
-Datasets: **none**. Backtests: **none**. Forward tests: **none**. Live tests: prohibited.
+Raw datasets in this environment: **none**. Owner-reported exports: **20**.
+Owner-reported exploratory screens: **one scenario**, plus existing-trade diagnostics.
+Complete broker-aware account backtests: **none**. Forward tests: **none**. Live tests: prohibited.
 Open questions: usable history length, crypto metadata quality, session detection,
 historical spreads/swaps/commissions, currency conversion, gap execution, netting
 account ownership, and availability of tick data. No empirical edge is established.
@@ -83,12 +85,11 @@ These are owner-reported audit outputs; raw data have not been independently rea
 
 `scripts/screen_mt5_strategies.py` now implements fixed exploratory versions of all
 six hypotheses. See docs/EXPLORATORY_SCREENING.md for exact conventions, exclusions
-and important differences from a full account simulator. No empirical screening
-results are available yet. H4 is skipped at fewer than 1000 bars. Only train and
+and important differences from a full account simulator. Owner-reported results
+and their limitations are recorded below. H4 is skipped at fewer than 1000 bars. Only train and
 validation are scored; the final 20% remains reserved. All scenarios require explicit
 hypothetical cost inputs; no verified cost-adjusted edge or strategy approval exists.
-The earlier "Datasets: none" statement records the initial state in this development
-environment, not the subsequent owner-reported laptop collection.
+Raw CSVs remain on the owner’s laptop; no independent recomputation occurred here.
 
 
 ## First exploratory outcome — no candidate approved
@@ -125,3 +126,19 @@ selection consumes that sample; the final interval must not become a tuning tool
 
 Machine-readable transcription: results/2026-12-15-owner-screening.json. All results
 above are owner-reported rounded summaries, not independently recomputed here.
+
+
+## Diagnostic review received — research round closed without promotion
+
+See [full owner-reported diagnostics](results/2026-12-15-owner-diagnostics.md).
+All six pooled validation outcomes are negative even before assumed commission/
+carry, while still including spread/slippage. Every candidate/instrument aggregate
+is negative. H1 mean reversion is the only positive timeframe aggregate shown
+(+0.1462R, 39 trades); it is post-selection, small and correlated evidence, not an
+approved strategy. Only one ambiguous validation trade and no validation gap
+crossings were reported; no raw traces were independently inspected here.
+
+No candidate advances; no final-test run, strategy parameter change or cost change
+is authorized by these observations. Further work must improve verified costs,
+real-data coverage and broker-aware simulation, not tune until validation is green.
+There is no need for another owner-run diagnostic to close this research round.

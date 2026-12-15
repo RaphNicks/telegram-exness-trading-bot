@@ -120,3 +120,18 @@ raw trades have not been independently recomputed here.
 Added scripts/diagnose_mt5_screen.py for offline attribution of the EXISTING trades,
 without strategy changes or test-interval evaluation. Syntax/help passed. No mocks,
 synthetic data, broker execution or new numerical validation was performed here.
+
+## Owner-reported diagnostic review — no candidate promoted
+
+The owner ran the unchanged-trade diagnostic locally and supplied its tables.
+All six pooled after-spread/slippage, before-commission/carry mean R values are
+negative, and every candidate/instrument aggregate is negative. H1 mean reversion
+is the only positive timeframe aggregate shown (+0.1462R, 39 trades); this does not
+survive any claimed statistical/independent confirmation because none was performed.
+Full supplied tables and decision boundaries are recorded in
+research/results/2026-12-15-owner-diagnostics.md. No raw trade files were independently
+read here; no numerical verification, significance or actual broker fill agreement
+is claimed. This research round closes without candidate promotion, strategy tuning,
+cost changes or reserved-test evaluation. No additional test/mock execution occurred
+in this documentation update. Trading remains disabled and application integration
+requirements remain outstanding.

@@ -1,6 +1,6 @@
 # Independent Telegram / Exness MT5 bot
 
-**Status: foundation milestone, not a completed trading system. DEMO ONLY, READ ONLY.**
+**Status: foundation plus exploratory research tooling; not a completed trading system. DEMO ONLY, READ ONLY.**
 
 Local Windows first; no VPS, hosted frontend or cloud service is required for development.
 Repository: https://github.com/RaphNicks/telegram-exness-trading-bot
@@ -21,24 +21,32 @@ Repository: https://github.com/RaphNicks/telegram-exness-trading-bot
   read-only commands, persistent pause/emergency controls. No execution path.
 - 25 automated test methods covering mocked/software behaviour, not broker integration.
 - Windows foreground start and connection-check wrappers; CI for Linux/Windows.
+- Standalone actual-demo data collector, offline integrity auditor, six fixed
+  exploratory strategy screens and unchanged-trade diagnostics.
+- Owner-reported research: all six pooled validation outcomes negative under the
+  stated scenario costs. No candidate approved; final test interval remains reserved.
 
 ## Not implemented / not verified
 
-No selected strategy, historical data corpus, simulation engine, automatic scans,
+No selected strategy, complete broker-aware account simulator, automatic scans,
 order submission, position modification, confirmed close-all, trading ledger or
-performance report pipeline. The risk function is a tested building block, not a
-complete integrated risk service. No broker or Telegram network integration has
-been verified. Existing positions are **not** actively managed by this milestone.
+live/demo account performance report pipeline. Actual historical CSVs reside on
+the owner’s laptop; they are not committed or independently accessible here. The risk function is a tested building block, not a
+complete integrated risk service. The owner reports successful standalone actual
+MT5 reads/collection; backend broker integration and Telegram network integration
+remain unverified. Existing positions are **not** actively managed by this milestone.
 
 `/resume` always refuses. `/closeall` explicitly reports unavailable. Live-account
-connections and live-mode configuration are rejected. No profits or backtest
-results are claimed.
+connections and live-mode configuration are rejected. Exploratory historical-bar
+scenario outcomes are recorded, but no verified profitability, broker execution or
+complete account backtest is claimed.
 
 ## Navigation
 
 - [Architecture and decisions](docs/ARCHITECTURE.md)
 - [Verification and blockers](docs/VERIFICATION_REPORT.md)
 - [Research protocol and status](research/STRATEGY_RESEARCH.md)
+- [First research round: negative results and limitations](research/results/2026-12-15-owner-diagnostics.md)
 - [Telegram commands](docs/TELEGRAM_COMMANDS.md)
 - [Local Windows readiness](docs/INSTALLATION.md)
 - [Testing](docs/TESTING.md)
