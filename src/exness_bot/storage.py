@@ -53,8 +53,13 @@ class Store:
             return False
 
     def backup(self, destination):
-        with sqlite3.connect(destination) as target:
+        # sqlite connection context managers commit/rollback; they do not close.
+        # Explicit close is required to release the backup file on Windows.
+        target = sqlite3.connect(destination)
+        try:
             self.db.backup(target)
+        finally:
+            target.close()
 
     def close(self):
         self.db.close()

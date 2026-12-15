@@ -19,7 +19,7 @@ Repository: https://github.com/RaphNicks/telegram-exness-trading-bot
   spread, stale quotes, position count, daily equity loss and aggregate risk checks.
 - Official Telegram Bot API long polling; private-chat numeric owner authorization;
   read-only commands, persistent pause/emergency controls. No execution path.
-- 24 automated test methods covering mocked/software behaviour, not broker integration.
+- 25 automated test methods covering mocked/software behaviour, not broker integration.
 - Windows foreground start and connection-check wrappers; CI for Linux/Windows.
 
 ## Not implemented / not verified

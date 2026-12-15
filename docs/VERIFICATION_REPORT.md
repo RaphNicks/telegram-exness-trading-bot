@@ -8,7 +8,7 @@ Dedicated GitHub repository confirmed using authenticated `gh repo view`:
 `arena/d55ab94b-telegram-exness-trading-bot`; no other project was modified.
 
 Python 3.11 editable installation succeeded in an isolated development venv.
-24 unittest methods passed; offline CLI startup returned exit 0, schema 1,
+25 unittest methods passed; offline CLI startup returned exit 0, schema 1,
 demo-read-only and entries blocked. Actual MT5/Telegram access did not occur.
 The pinned MT5 release was checked for existence in PyPI; installation/execution
 of its Windows wheel was NOT VERIFIED.
@@ -57,3 +57,13 @@ of its Windows wheel was NOT VERIFIED.
 These blockers do not prevent further simulator, ledger and mocked-execution
 engineering. They do prevent claiming verified broker connectivity, profitability,
 demo readiness or completion. The project remains a first foundation milestone.
+
+## CI follow-up
+
+Initial milestone run `49545853463`: Linux job passed installation, all tests and
+startup; Windows job failed at tests. Detailed logs could not be downloaded in
+this sandbox (redirected log-storage hosts are inaccessible). Review identified
+an unclosed SQLite backup connection, relevant to Windows file locking. Explicit
+close and a regression test were added. This is a candidate fix, not proof of the
+Windows failure's cause. Consult subsequent CI before claiming Windows success.
+The local suite now contains 25 passing test methods.

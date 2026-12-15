@@ -2,7 +2,7 @@
 
 Executed in the connected Linux development environment on 2026-12-15:
 
-- `python -m unittest discover -s tests -v`: **24 test methods passed**.
+- `python -m unittest discover -s tests -v`: **25 test methods passed**.
 - `python -m exness_bot.cli check`: exit 0; SQLite schema/startup OK, demo/read-only,
   entries blocked; MT5 explicitly not verified.
 - Editable package installation succeeded inside an isolated Python 3.11 venv.

@@ -92,6 +92,18 @@ class StateTests(unittest.TestCase):
         self.store.backup(target)
         self.assertTrue(target.exists())
 
+    def test_backup_connection_closed(self):
+        target = Mock()
+        with patch("exness_bot.storage.sqlite3.connect", return_value=target):
+            # Mock source avoids passing a mock into the C SQLite backup API.
+            original = self.store.db
+            self.store.db = Mock()
+            try:
+                self.store.backup("unused.db")
+                target.close.assert_called_once()
+            finally:
+                self.store.db = original
+
     def test_telegram_authorization(self):
         c = Controller(Settings(owner_id=42), self.store, SafetyGate(self.store))
         def update(user, chat=42, kind='private', text='/status'):
