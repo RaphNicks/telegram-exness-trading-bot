@@ -1,25 +1,58 @@
-# Local Windows development readiness
+# Local Windows first — supervised integration preparation
 
-Owner installation is **not requested yet**: this milestone is not ready to trade.
-Development and software testing happen in the connected GitHub environment.
-No VPS dependency has been introduced. Full owner deployment commands will be
-supplied after research, execution and reconciliation are implemented and reviewed.
+No VPS or cloud deployment is required. Trading is NOT enabled or approved. The
+current user need not run another command yet: scripts are prepared for a coordinated
+read-only verification session, not an unattended-trading installation.
 
-For a later supervised integration session, the target is a supported 64-bit
-Windows computer, 64-bit Python 3.11 (matching the official MT5 wheel), an installed
-Exness MT5 terminal, a dedicated Exness demo account, a private Telegram bot, and
-reliable internet. Verify current package compatibility before setup.
+## Target environment
 
-Prepared interfaces, not a deployment claim:
+Windows x64, 64-bit Python 3.11, official Exness MT5 terminal on the SAME machine,
+privately authenticated dedicated DEMO account. Python/MT5 need a reliable network;
+keep the computer awake during supervised checks. Windows operating-system support
+and security patch status must be reviewed independently before unattended operation.
+No MT4, browser-only terminal or phone-only terminal can supply this Python bridge.
 
-- `exness-bot check`: offline startup/schema smoke check; no broker/network access.
-- `exness-bot mt5-check`: demo identity, account and discovery check on Windows.
-- `exness-bot run`: foreground read-only polling; Ctrl+C requests graceful stop.
-- `exness-bot backup`: SQLite online backup in the protected state directory.
-- `scripts/start.ps1` and `scripts/check-mt5.ps1`: wrappers expecting a prepared venv.
+The owner's existing Python 3.11/official MT5 installation and successful standalone
+reads are useful but are not installation of the integrated package.
 
-Configuration is process-environment based; `.env.example` documents names and
-placeholders. Merely creating `.env` does not load it. Do not put real credentials
-in Git or send them to this conversation. Runtime needs no Exness password: the
-terminal must already be privately authenticated. Expected login and server are
-mandatory identity checks, not credentials.
+## Prepared repository wrappers
+
+Use a reviewed checkout/archive of this development branch; do not merge or install
+unreviewed code into unrelated projects. No administrator privileges are required by
+the project scripts. Do not bypass organizational PowerShell security policy blindly.
+
+1. `scripts/prepare-local.ps1` creates the repo-local Python 3.11 venv, installs pinned
+   Windows extras and runs the offline database check. It does not start the bot.
+2. Dot-source `scripts/configure-session.ps1` in the intended PowerShell session to
+   set expected login/server/path privately. Add `-Telegram` only for a Telegram
+   integration session: it prompts for numeric owner ID and a hidden token. Values
+   are process-environment only, not written to disk or displayed by the script.
+3. `scripts/verify-ledger.ps1` performs two REAL read-only observations in separate
+   processes. It stops on a failed observation. This checks persistence across a
+   normal restart, not disconnection/crash recovery or complete ledger correctness.
+4. `scripts/start.ps1` explicitly clears a prior stop REQUEST and runs foreground
+   long polling/monitoring. It does not clear pause/emergency or approve execution.
+5. Stop with Ctrl+C in that window, or `scripts/stop.ps1` from another window using
+   the SAME state directory. Wait for the process to exit; the marker is not proof
+   it has exited. Blocking network/broker calls can delay shutdown.
+
+These wrappers' actual runtime on the owner's computer is NOT VERIFIED. MT5 Algo
+Trading can remain disabled for all current read-only operations. No Exness password
+is accepted by these scripts: authenticate privately in the terminal. Expected login
+and server are identity checks, not authentication credentials. No automatic dotenv
+loading, persistent service/task or registry secret storage is installed.
+
+## CLI interfaces
+
+- `exness-bot check`: SQLite integrity/schema and offline lifecycle check.
+- `exness-bot mt5-check`: actual Windows demo identity and discovery.
+- `exness-bot reconcile-check`: one real read-only ledger observation.
+- `exness-bot ledger-report`: LOCAL last observation, potentially stale.
+- `exness-bot ledger-export`: PRIVATE CSV/JSON exports, no broker calls.
+- `exness-bot backup`: SQLite online backup.
+- `exness-bot run`: foreground read-only Telegram/monitor loop.
+- `exness-simulate --describe-input`: schema only; real execution facts required to run.
+
+Inspect actual connection evidence privately; do not post account login/server,
+financial exports, environment dumps or tokens in public GitHub issues. No package
+installation, wrapper success or previous screen implies trading readiness.

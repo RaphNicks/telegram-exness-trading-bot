@@ -94,7 +94,7 @@ class MT5Broker:
         if positions is None:
             raise BrokerError("Position query failed")
         return [p for p in positions if p.magic == self.settings.magic and
-                p.comment.startswith("TEB:")]
+                (p.comment or "").startswith("TEB:")]
 
     def bars(self, symbol, timeframe, start, end):
         self.account()

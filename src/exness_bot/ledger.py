@@ -88,8 +88,11 @@ class Reconciler:
             raise BrokerError('Non-finite account values')
         if account['equity'] <= 0:
             raise BrokerError('Account equity is nonpositive')
+        finished = datetime.now(UTC)
+        if finished < history_end or history_end < started:
+            raise BrokerError('Computer time moved backwards during broker observation')
         api = self.broker.api
-        return Observation(started, datetime.now(UTC), history_start, history_end, account,
+        return Observation(started, finished, history_start, history_end, account,
             positions, orders, records(deals), records(history_orders), risks, failures, stable,
             final.margin_mode == api.ACCOUNT_MARGIN_MODE_RETAIL_HEDGING,
             (api.DEAL_ENTRY_OUT, api.DEAL_ENTRY_OUT_BY, api.DEAL_ENTRY_INOUT))
@@ -210,7 +213,11 @@ class Reconciler:
                 'risk_excludes_unverified_future_costs': True,
                 'daily_observed_baseline': baseline, 'daily_loss_latched': bool(loss_latched),
                 'blockers': [code for code, _ in issues],
-                'changes': {'positions_newly_seen': len(set(p['ticket'] for p in o.positions)-set(previous_positions)),
+                'changes': {'positions_modified': sum(
+                    signature([p], ('symbol','type','volume','price_open','sl','tp','magic','comment')) !=
+                    signature([json.loads(previous_positions[p['ticket']][2])], ('symbol','type','volume','price_open','sl','tp','magic','comment'))
+                    for p in o.positions if p['ticket'] in previous_positions),
+                            'positions_newly_seen': len(set(p['ticket'] for p in o.positions)-set(previous_positions)),
                             'positions_absent': len(disappeared_positions) if o.stable else 0,
                             'pending_orders_absent': len(disappeared_orders) if o.stable else 0}}
             db.execute('UPDATE reconciliation_runs SET summary=? WHERE id=?', (encoded(summary), run_id))

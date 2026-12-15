@@ -1,20 +1,41 @@
-# Testing
+# Verification policy: no broker mocks or synthetic market fixtures
 
-Executed in the connected Linux development environment on 2026-12-15:
+The owner requested no mocked verification. The old mock/synthetic software suite
+has been removed from the working source tree. Historical 25-test reports describe
+an earlier milestone and must not be cited as current integration evidence.
 
-- `python -m unittest discover -s tests -v`: **25 test methods passed**.
-- `python -m exness_bot.cli check`: exit 0; SQLite schema/startup OK, demo/read-only,
-  entries blocked; MT5 explicitly not verified.
-- Editable package installation succeeded inside an isolated Python 3.11 venv.
+## Current executed local checks
 
-Tests use synthetic objects and mocked MT5 calls. They cover sizing/costs/rounding,
-rejection families, demo binding, symbol metadata, stale quotes, position ownership,
-unknown broker state, incomplete candles, gaps, malformed bars, unauthorized users,
-emergency persistence, paused restart, unique intent reservation and SQLite backup.
-They verify no execution bypass and redacted Telegram transport errors.
+`python -m unittest discover -s tests -v`: **12 actual local-state checks passed**.
+These use SQLite databases, filesystem operations and an actual subprocess; no
+mocked MT5/Telegram API, invented prices or synthetic trade records are supplied.
+They verify schema/integrity/migration, restart pause and invalidation, emergency
+persistence, blocked submit, reservation uniqueness across actual connections,
+backup handle release/readability, outbox persistence, unknown-versus-zero state,
+nonfinite state rejection and actual offline CLI startup/lock cleanup.
 
-No strategy/backtest/execution/reconciliation tests exist because those modules
-are not implemented. Intent persistence is not execution reconciliation. No real
-broker request, actual Telegram request, Windows startup or laptop check ran here.
-The CI matrix is configured for Windows/Linux; consult GitHub checks for actual
-runner results instead of assuming that a configured workflow has passed.
+`python -m exness_bot.cli check`: schema 2, actual SQLite integrity OK, entries blocked.
+`python -m compileall -q src scripts`: succeeded. Offline simulator --help and
+--describe-input succeeded; absent required --bundle refused with exit 2. This is
+interface validation, NOT numerical simulation verification.
+
+## Confirmed hosted CI milestone
+
+GitHub Actions run 49562236879 for commit 8a771dc passed BOTH Linux and Windows jobs:
+https://github.com/RaphNicks/telegram-exness-trading-bot/actions/runs/49562236879
+
+Those jobs installed the core package, ran the 12 real local-state checks and offline
+startup. They did not connect MT5 or Telegram. Later changes require their own CI
+result. CI now also compiles source, displays simulator schema, installs/imports the
+pinned official Windows MT5 wheel and parses PowerShell wrappers without running them.
+Configured steps are not automatically proof of successful execution; check each run.
+
+## Explicitly NOT VERIFIED
+
+Actual application broker snapshots, reconciliation of real positions/orders/deals,
+mid-read changes, account switch/disconnect recovery, ownership resolution, Telegram
+transport/authorization against the real API, outbox delivery, Windows wrapper runtime,
+strict portfolio simulation on actual enriched inputs, cost/FX/margin provenance,
+order execution, close-all and supervised demo forward trading. No fake integration
+objects are substituted to mark these complete. The earlier standalone real-terminal
+outputs are owner-reported evidence and do not verify the new integrated application.

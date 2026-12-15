@@ -14,6 +14,7 @@ mt5 = ["MetaTrader5==5.0.5488; sys_platform == 'win32'", "numpy==2.4.6; sys_plat
 
 [project.scripts]
 exness-bot = "exness_bot.cli:main"
+exness-simulate = "exness_bot.simulation_cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

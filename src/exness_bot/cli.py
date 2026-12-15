@@ -11,7 +11,7 @@ import threading
 from .config import Settings
 from .storage import Store
 from .migrations import SCHEMA_VERSION
-from .broker import MT5Broker
+from .broker import MT5Broker, BrokerError
 from .ledger import Reconciler, local_report
 from .monitor import BrokerMonitor
 from .reporting import export_ledger
@@ -73,6 +73,8 @@ def main():
             else:
                 print(json.dumps(Reconciler(broker, store, settings).run(), indent=2, allow_nan=False))
             return
+        if (settings.state_dir / 'stop.request').exists():
+            raise RuntimeError('A stop request exists; use the explicit Windows start wrapper to clear it')
         if not settings.token or settings.owner_id <= 0:
             raise RuntimeError('Set private Telegram token and numeric owner ID in environment')
         bound_owner = store.get('telegram_owner_id')
@@ -98,6 +100,9 @@ def main():
         store.notify('startup', 'Started: DEMO read-only. Entries blocked; broker state must be observed. /help')
         failures = 0
         while not stop.is_set():
+            if (settings.state_dir / 'stop.request').exists():
+                stop.set()
+                break
             monitor.tick()
             try:
                 store.deliver_notifications(api, settings.owner_id)
@@ -130,6 +135,10 @@ def main():
                 failures += 1
                 logging.error('Polling/notification/backup operation failed; entries blocked (details redacted)')
                 stop.wait(min(60, 2**min(failures, 6)))
+    except BrokerError as exc:
+        # BrokerError messages are controlled local strings, never token URLs or passwords.
+        logging.error('Read-only broker check refused; entries blocked')
+        parser.exit(1, f'Read-only broker check refused: {exc}\n')
     except KeyboardInterrupt:
         print('Stopped. Positions unchanged; entries blocked.')
     except Exception as exc:
