@@ -1,0 +1,20 @@
+{
+  "ema_crossover": {
+    "fast": 50,
+    "slow": 100,
+    "atr_period": 14,
+    "atr_multiple": 2.0,
+    "trend_filter_period": null,
+    "exit_rule": "opposite_crossover",
+    "weekend_policy": "research_hold_with_protective_stop"
+  },
+  "price_breakout": {
+    "entry_lookback": 100,
+    "exit_lookback": 50,
+    "entry_reference": "close",
+    "exit_reference": "close",
+    "atr_period": 14,
+    "atr_multiple": 2.0,
+    "weekend_policy": "research_hold_with_protective_stop"
+  }
+}

@@ -19,3 +19,6 @@ exness-simulate = "exness_bot.simulation_cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"exness_bot.strategies" = ["*.json"]

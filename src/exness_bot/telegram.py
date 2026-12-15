@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from .broker import BrokerError
 from .ledger import recent_deals
 from .reporting import account_deal_cashflow
+from .strategies import describe
 
 COMMANDS = "/start /status /account /markets /symbols /signals /scan /positions /performance /history /risk /settings /pause /resume /closeall /emergency /reconcile /help"
 
@@ -109,8 +110,11 @@ class Controller:
             for market, group in data['groups'].items():
                 lines.append(f"{market}: deals={group['deals']}, components={group['components']}, sum={group['sum_components']:.2f}")
             return '\n'.join(lines) + '\n' + data['scope'] + '\n' + data['coverage']
-        if command in ("/risk", "/settings"):
-            return self.risk_text() + "\nRead-only; edit validated environment configuration and restart."
+        if command == "/settings":
+            return (self.markets_text() + '\n' + self.risk_text() + '\nInspectable research defaults:\n' +
+                    json.dumps(describe(), indent=2))[:3500]
+        if command == "/risk":
+            return self.risk_text() + "\nInitial risk is locked to 1%; additional Forex portfolio caps require review. No execution approval."
         return COMMANDS
 
     def markets_text(self):

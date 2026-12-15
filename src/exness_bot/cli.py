@@ -22,7 +22,7 @@ from .telegram import Controller, TelegramAPI
 
 def main():
     parser = argparse.ArgumentParser(description='Demo-only, read-only Exness application')
-    parser.add_argument('command', choices=('check', 'mt5-check', 'reconcile-check', 'capture-market', 'ledger-report', 'ledger-export', 'run', 'backup'))
+    parser.add_argument('command', choices=('check', 'strategies', 'mt5-check', 'reconcile-check', 'capture-market', 'ledger-report', 'ledger-export', 'run', 'backup'))
     args = parser.parse_args()
     try:
         settings = Settings.from_env()
@@ -49,6 +49,10 @@ def main():
             print(json.dumps({'startup': 'ok', 'schema': SCHEMA_VERSION, 'database_integrity': integrity,
                               'mode': 'demo-read-only', 'primary_market': 'forex', 'forex_enabled': settings.forex.enabled,
                               'crypto_enabled': settings.crypto.enabled, 'risk_per_trade': settings.risk_per_trade, 'entries': 'blocked', 'mt5': 'not verified'}))
+            return
+        if args.command == 'strategies':
+            from .strategies import describe
+            print(json.dumps(describe(), indent=2, allow_nan=False))
             return
         if args.command == 'backup':
             path = settings.state_dir / ('backup-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ') + '.db')
