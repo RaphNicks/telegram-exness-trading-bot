@@ -29,3 +29,25 @@ succeeded. **Windows MT5 execution of this collector is NOT VERIFIED.** No mocks
 synthetic datasets, execution tests or backtest claims were used for this addition.
 User-supplied terminal outputs demonstrate standalone real demo reads on their
 Windows machine, not execution of this collector or application integration.
+
+## Offline CSV integrity audit
+
+`scripts/analyze_mt5_data.py` uses only the Python standard library. It does not
+import MT5, contact the network or alter input CSVs. Run it from ExnessDemoCheck
+with the existing venv Python. It defaults to the latest completed export under
+`./data`; use `--folder` to explicitly choose another.
+
+Outputs `AUDIT.md` and `audit.json` beside the input manifest. It verifies manifest
+checksums/row counts, chronological order, duplicate timestamps, finite positive
+OHLC, nonnegative spread/volumes, timeframe alignment, requested closed-bar bounds,
+coverage and internal gaps. Identical time+OHLC histories across symbols are flagged
+separately; sharing timestamps alone is not flagged. Current bar-price ranges and
+reported spread ranges are in JSON, not trading-performance statistics.
+
+Exit 0 means no detected hard integrity failure, NOT research approval or complete
+coverage. Exit 2 flags hard integrity issues or identical histories requiring review;
+exit 1 means the audit could not complete. Coverage/source-quality concerns remain
+listed even with exit 0. Prior report files are overwritten; CSV inputs are not.
+Checksums are compared against the provided manifest and cannot authenticate the
+broker source. No raw data were accessible in the development sandbox: only syntax
+compilation and --help were verified here. No mocked/synthetic inputs were used.

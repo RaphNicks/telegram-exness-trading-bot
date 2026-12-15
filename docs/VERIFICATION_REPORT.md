@@ -77,3 +77,17 @@ addition. User-supplied Windows outputs report a connected Exness demo account,
 30 metadata-classified crypto symbols, four full-mode symbols, and recent valid
 quotes/history after refresh. These are owner-reported standalone checks, not
 agent-observed app integration, complete-history validation or execution evidence.
+
+## Owner-reported collection and offline audit tool
+
+The owner supplied collector coverage output requesting 2026-09-16T13:47:32Z to
+2026-12-15T13:47:32Z. Four symbols each returned approximately 58 days, starting on
+October 18, with roughly 32 leading days unreturned. Reported request errors,
+conflicting duplicates and excluded invalid OHLC counts were zero; M5 reported
+four internal missing slots per symbol. Raw CSVs have not been provided to this
+environment, so their integrity and provenance have not been independently verified.
+
+Added scripts/analyze_mt5_data.py to inspect those files locally without uploading
+or connecting to MT5. Syntax compilation and --help succeeded here. Actual audit
+results remain pending execution on the owner's files. No synthetic/mock test was
+used. No backtest, profitability or execution readiness is claimed.
