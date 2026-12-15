@@ -47,7 +47,8 @@ def main():
             if integrity != 'ok' or store.db.execute('PRAGMA foreign_key_check').fetchall():
                 raise RuntimeError('SQLite integrity check failed')
             print(json.dumps({'startup': 'ok', 'schema': SCHEMA_VERSION, 'database_integrity': integrity,
-                              'mode': 'demo-read-only', 'entries': 'blocked', 'mt5': 'not verified'}))
+                              'mode': 'demo-read-only', 'primary_market': 'forex', 'forex_enabled': settings.forex.enabled,
+                              'crypto_enabled': settings.crypto.enabled, 'risk_per_trade': settings.risk_per_trade, 'entries': 'blocked', 'mt5': 'not verified'}))
             return
         if args.command == 'backup':
             path = settings.state_dir / ('backup-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ') + '.db')
@@ -69,7 +70,7 @@ def main():
             broker.connect()
             if args.command == 'mt5-check':
                 account = broker.account()
-                print(json.dumps({'environment': 'DEMO', 'currency': account.currency,
+                print(json.dumps({'environment': 'DEMO', 'currency': account.currency, 'primary_market': 'forex',
                     'discovery': [asdict(r) for r in broker.discover()]}, indent=2))
             else:
                 observation = Reconciler(broker, store, settings).run()

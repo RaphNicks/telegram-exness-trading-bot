@@ -234,6 +234,8 @@ def main():
         folder = completed[-1]
     manifest_raw = (folder / 'manifest.json').read_bytes()
     manifest = json.loads(manifest_raw)
+    if manifest.get('market', 'legacy_crypto') not in ('crypto', 'legacy_crypto'):
+        raise ValueError('Legacy crypto screen cannot be used as Forex strategy research')
     if manifest.get('evidence') != 'ACTUAL_MT5_DEMO_EXPORT_NOT_A_BACKTEST':
         raise ValueError('Expected actual demo collector manifest')
     audit = json.loads((folder / 'audit.json').read_text(encoding='utf-8'))
@@ -302,6 +304,7 @@ def main():
     write_csv(output / 'summary.csv', summaries)
     write_csv(output / 'periodic.csv', periodic)
     metadata = {'evidence': 'ACTUAL_EXPORTED_BARS_WITH_HYPOTHETICAL_COST_SCENARIO',
+        'market': 'crypto', 'strategy_family': 'legacy_crypto_exploration',
         'source_manifest_sha256': hashlib.sha256(manifest_raw).hexdigest(),
         'script_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         'costs_bps': {'slippage_per_side': bps[0], 'commission_per_side': bps[1], 'adverse_carry_per_day': bps[2]},

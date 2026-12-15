@@ -57,8 +57,9 @@ def size_position(x: RiskInput, settings):
     if distance < x.minimum_stop_distance:
         raise RiskRejected("Stop too close")
     unit_loss = (distance + x.slippage_distance) / x.tick_size * x.tick_value_loss + x.commission_per_lot
-    budget = min(x.equity * settings.risk_per_trade,
-                 x.equity * settings.max_open_risk - x.open_risk)
+    budget = x.equity * settings.risk_per_trade
+    if x.open_risk + budget > x.equity * settings.max_open_risk + 1e-9:
+        raise RiskRejected("Insufficient aggregate budget for the required 1% trade; do not silently reduce risk")
     if budget <= 0:
         raise RiskRejected("Aggregate open risk limit reached")
     step = Decimal(str(x.volume_step))

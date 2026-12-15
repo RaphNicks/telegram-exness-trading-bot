@@ -183,7 +183,10 @@ class PortfolioSimulator:
         if equity <= 0:
             self.reject(p, 'equity_nonpositive')
             return
-        budget = min(equity*s.risk_per_trade, equity*s.max_open_risk-self.remaining_risk(bars))
+        budget = equity*s.risk_per_trade
+        if self.remaining_risk(bars)+budget > equity*s.max_open_risk+1e-9:
+            self.reject(p, 'insufficient_aggregate_budget_for_required_1pct_trade')
+            return
         stop_fill = p.stop-side*b.slippage
         stop_fill = (math.floor(stop_fill/b.tick_size) if side == 1 else math.ceil(stop_fill/b.tick_size))*b.tick_size
         if stop_fill <= 0:

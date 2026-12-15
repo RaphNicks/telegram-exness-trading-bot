@@ -14,7 +14,7 @@ def export_ledger(store, root: Path):
     folder = root / ('ledger-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
     folder.mkdir(parents=True, exist_ok=False)
     (folder / 'observation.json').write_text(json.dumps(local_report(store), indent=2, allow_nan=False), encoding='utf-8')
-    tables = ('broker_positions', 'broker_orders', 'broker_deals', 'broker_order_history', 'instrument_versions', 'instruments_current', 'quote_observations')
+    tables = ('broker_positions', 'broker_orders', 'broker_deals', 'broker_order_history', 'instrument_versions', 'instruments_current', 'quote_observations', 'symbol_discovery')
     for table in tables:
         order = 'ticket' if table.startswith('broker_') else 'symbol'
         cursor = store.db.execute(f'SELECT * FROM {table} WHERE account_key=? ORDER BY {order}', (key,))
@@ -36,13 +36,18 @@ def account_deal_cashflow(store):
     key = store.get('ledger_account_key')
     if not key:
         return None
-    totals = {k: 0.0 for k in ('profit', 'commission', 'swap', 'fee')}
-    count = 0
+    groups = {market: {'deals': 0, 'components': {k: 0.0 for k in ('profit', 'commission', 'swap', 'fee')}}
+              for market in ('forex', 'crypto', 'unclassified_or_cash_adjustment')}
+    classification = dict(store.db.execute('SELECT symbol,market FROM symbol_discovery WHERE account_key=?', (key,)))
     for row in store.db.execute('SELECT payload FROM broker_deals WHERE account_key=?', (key,)):
         deal = json.loads(row[0])
-        count += 1
-        for k in totals:
-            totals[k] += float(deal.get(k, 0))
-    return {'deals': count, 'components': totals, 'sum_components': sum(totals.values()),
-            'scope': 'All observed account deals, including external/cash adjustments; not strategy P&L or returns.',
+        market = classification.get(deal.get('symbol'))
+        group = groups[market if market in ('forex', 'crypto') else 'unclassified_or_cash_adjustment']
+        group['deals'] += 1
+        for k in group['components']:
+            group['components'][k] += float(deal.get(k, 0))
+    for group in groups.values():
+        group['sum_components'] = sum(group['components'].values())
+    return {'groups': groups,
+            'scope': 'Observed account deal components, including external trades; current symbol classification, not historical ownership/strategy P&L.',
             'coverage': 'Initial rolling 30-day history plus later observations; not guaranteed lifetime complete.'}

@@ -44,11 +44,11 @@ def main():
     if args.describe_input:
         print(json.dumps({'execution_csv_columns': [f.name for f in fields(ExecutionBar)],
             'proposal_csv_columns': [f.name for f in fields(Proposal)],
-            'bundle_fields': ['evidence_type', 'valuation_model', 'account_currency', 'initial_equity',
+            'bundle_fields': ['market', 'evidence_type', 'valuation_model', 'account_currency', 'initial_equity',
                 'initial_equity_source', 'execution_csv', 'proposals_csv', 'source_exports',
                 'evaluation_start_utc', 'evaluation_end_utc', 'reserved_test_start_utc',
                 'strategy_code_file', 'strategy_code_sha256'],
-            'source_export_fields': ['symbol', 'csv', 'sha256', 'point'],
+            'source_export_fields': ['market', 'symbol', 'csv', 'sha256', 'point'],
             'allowed_evidence_types': ['ACTUAL_HISTORICAL_FACTS', 'ACTUAL_BARS_WITH_ASSUMED_EXECUTION_FACTS'],
             'warning': 'Field schema only, not historical facts, synthetic fixture or trading approval.'}, indent=2))
         return
@@ -57,6 +57,8 @@ def main():
     root = args.bundle.resolve().parent
     bundle_raw = args.bundle.read_bytes()
     bundle = json.loads(bundle_raw)
+    if bundle.get('market') not in ('forex', 'crypto'):
+        raise SimulationRejected('Explicit Forex or crypto market provenance is required')
     if bundle['evidence_type'] not in ('ACTUAL_HISTORICAL_FACTS', 'ACTUAL_BARS_WITH_ASSUMED_EXECUTION_FACTS'):
         raise SimulationRejected('Unsupported/unlabelled evidence type')
     if bundle['valuation_model'] != 'LINEAR_CONTRACT' or not bundle['account_currency'].strip() or not bundle['initial_equity_source'].strip():
@@ -69,6 +71,8 @@ def main():
         raise SimulationRejected('Evaluation overlaps reserved test interval or is invalid')
     source_rows, source_hashes = {}, {}
     for source in bundle['source_exports']:
+        if source.get('market') != bundle['market']:
+            raise SimulationRejected('Forex and crypto source exports must not be combined')
         symbol = source['symbol']
         if symbol in source_rows:
             raise SimulationRejected('Duplicate source symbol; use one timeframe per portfolio run')
@@ -144,7 +148,7 @@ def main():
     csv_output(output / 'periods.csv', list(periods.values()), ['period', 'date', 'start_equity', 'end_equity'])
     pnls = [t['net_account_pnl'] for t in trades]
     wins, losses = [v for v in pnls if v > 0], [v for v in pnls if v < 0]
-    result.update({'evidence_type': bundle['evidence_type'], 'facts_independently_verified': False,
+    result.update({'market': bundle['market'], 'evidence_type': bundle['evidence_type'], 'facts_independently_verified': False,
         'account_currency': bundle['account_currency'], 'initial_equity_source': bundle['initial_equity_source'],
         'risk_limits': {k: getattr(risk_settings, k) for k in ('risk_per_trade', 'daily_loss_limit', 'max_open_risk', 'max_positions', 'max_per_symbol', 'max_spread_fraction')},
         'trade_count': len(trades), 'rejected_proposals': len(rejected),

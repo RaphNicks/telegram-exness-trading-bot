@@ -8,7 +8,7 @@ from .broker import BrokerError
 from .ledger import recent_deals
 from .reporting import account_deal_cashflow
 
-COMMANDS = "/start /status /scan /positions /performance /history /risk /settings /pause /resume /closeall /emergency /reconcile /help"
+COMMANDS = "/start /status /account /markets /symbols /signals /scan /positions /performance /history /risk /settings /pause /resume /closeall /emergency /reconcile /help"
 
 
 class TelegramAPI:
@@ -61,12 +61,26 @@ class Controller:
                 return "Broker monitor unavailable. Entries blocked; no reconciliation performed."
             result = self.monitor.tick(force=True)
             return self.observation_text() if result is not None else "Observation failed; positions unknown. Entries blocked."
-        if command == "/scan":
+        if command == "/markets":
+            return self.markets_text()
+        if command == "/signals":
+            return "Forex strategy research is not approved. No executable signal scanner is active; no orders submitted."
+        if command == "/account":
+            if not self.broker:
+                return "Account unknown: MT5 unavailable."
+            a = self.broker.account()
+            return (f"DEMO account | {a.currency}\nBalance {a.balance}; equity {a.equity}\n"
+                    f"Margin {a.margin}; free margin {a.margin_free}\nEntries blocked. Login/server omitted.")
+        if command in ("/scan", "/symbols"):
+
             if not self.broker:
                 return "MT5 unavailable. No scan performed."
             results = self.broker.discover()
             self.store.event("discovery", {"symbols": [vars(r) for r in results]})
-            return ("Discovery (no execution eligibility granted):\n" + "\n".join(f"{r.symbol}: {r.reason}" for r in results))[:3500]
+            selected = [r for r in results if r.market == 'forex' or (r.market == 'crypto' and self.settings.crypto.enabled)]
+            return ("FOREX-FIRST discovery (no execution eligibility):\n" +
+                    "\n".join(f"[{r.market}] {r.symbol}: {r.reason}" for r in selected) +
+                    f"\nUnclassified/excluded other instruments: {sum(r.market == 'unknown' for r in results)}")[:3500]
         if command in ("/status", "/start"):
             status = "not connected"
             if self.broker:
@@ -75,7 +89,7 @@ class Controller:
                     status = f"DEMO | balance {a.balance} | equity {a.equity} {a.currency}"
                 except BrokerError:
                     status = "unavailable; account and positions unknown"
-            return f"DEMO ONLY / READ ONLY\nMT5: {status}\nEntries: BLOCKED\nEmergency: {self.store.get('emergency', False)}\nStrategy: unvalidated\n" + self.observation_text() + '\n' + self.risk_text()
+            return f"DEMO ONLY / READ ONLY\nMT5: {status}\nEntries: BLOCKED\nEmergency: {self.store.get('emergency', False)}\nStrategy: unvalidated\n" + self.markets_text() + '\n' + self.observation_text() + '\n' + self.risk_text()
         if command == "/positions":
             if not self.broker:
                 return "MT5 unavailable; positions unknown (not zero)."
@@ -91,12 +105,20 @@ class Controller:
             data = account_deal_cashflow(self.store)
             if data is None:
                 return "No broker ledger observation yet; strategy performance unknown."
-            return (f"Observed account deals: {data['deals']}\nComponents: {data['components']}\n"
-                    f"Sum: {data['sum_components']:.2f} (observed account currency)\n"
-                    f"{data['scope']}\n{data['coverage']}\nNo bot win rate, equity returns or completed-trade statistics are claimed.")
+            lines = ['Observed deal cash components — separated markets, NOT strategy returns:']
+            for market, group in data['groups'].items():
+                lines.append(f"{market}: deals={group['deals']}, components={group['components']}, sum={group['sum_components']:.2f}")
+            return '\n'.join(lines) + '\n' + data['scope'] + '\n' + data['coverage']
         if command in ("/risk", "/settings"):
             return self.risk_text() + "\nRead-only; edit validated environment configuration and restart."
         return COMMANDS
+
+    def markets_text(self):
+        lines = ['Primary market: FOREX. Crypto is optional/secondary.']
+        for name in ('forex', 'crypto'):
+            market = getattr(self.settings, name)
+            lines.append(f"{name}: {'enabled' if market.enabled else 'disabled'} | research strategy={market.strategy} | timeframes={','.join(market.timeframes)}")
+        return '\n'.join(lines) + '\nStrategies unapproved; settings changes require reviewed configuration/restart.'
 
     def observation_text(self):
         observation = self.store.get('reconciliation', {})

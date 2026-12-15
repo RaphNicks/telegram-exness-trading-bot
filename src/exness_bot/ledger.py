@@ -162,6 +162,7 @@ class Reconciler:
                 issues.append(('OBSERVED_DAILY_LOSS_LATCHED', 'Equity breached loss cap relative to first observed daily equity.'))
             issues.append(('MIDNIGHT_EQUITY_NOT_VERIFIED', 'Daily observation is not an authenticated start-of-day equity baseline.'))
             # Always blocked independently of the success of read-only reconciliation.
+            issues.append(('FOREX_PORTFOLIO_LIMITS_PENDING_REVIEW', 'Legacy caps retained visibly; currency/consecutive-loss/drawdown limits need owner review.'))
             issues.append(('STRATEGY_AND_EXECUTION_NOT_APPROVED', 'No validated strategy or enabled order-submission path.'))
             previous_positions = {r[0]: r for r in db.execute('SELECT ticket,identifier,payload,last_seen_run FROM broker_positions WHERE account_key=? AND status="open"', (key,))}
             previous_orders = {r[0] for r in db.execute('SELECT ticket FROM broker_orders WHERE account_key=? AND status="pending"', (key,))}

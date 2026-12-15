@@ -1,5 +1,5 @@
 """Ordered SQLite migrations; no broker credentials are stored."""
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 MIGRATIONS = {
     1: '''
 CREATE TABLE events (id INTEGER PRIMARY KEY, timestamp TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL);
@@ -74,6 +74,16 @@ CREATE TABLE quote_observations (
     symbol TEXT NOT NULL, observed_at TEXT NOT NULL, tick_time_msc INTEGER,
     bid REAL, ask REAL, status TEXT NOT NULL);
 CREATE INDEX quote_symbol_time ON quote_observations(account_key,symbol,observed_at);
+""",
+    4: """
+ALTER TABLE instrument_versions ADD COLUMN market TEXT NOT NULL DEFAULT 'legacy_unknown';
+ALTER TABLE instruments_current ADD COLUMN market TEXT NOT NULL DEFAULT 'legacy_unknown';
+ALTER TABLE instruments_current ADD COLUMN enabled INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE quote_observations ADD COLUMN market TEXT NOT NULL DEFAULT 'legacy_unknown';
+CREATE TABLE symbol_discovery (
+    account_key TEXT NOT NULL REFERENCES accounts(account_key), symbol TEXT NOT NULL,
+    market TEXT NOT NULL, observed_at TEXT NOT NULL, reason TEXT NOT NULL,
+    data_candidate INTEGER NOT NULL, PRIMARY KEY(account_key,symbol));
 """,
 }
 

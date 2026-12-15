@@ -1,8 +1,10 @@
 """Official MT5 read-only integration. No order_send path exists in this milestone."""
 from dataclasses import dataclass
 import math
-import re
 import time
+
+from .markets import classify, exclusion, priority
+from .market_data import TIMEFRAME_SECONDS
 
 
 class BrokerError(RuntimeError):
@@ -14,6 +16,8 @@ class Discovery:
     symbol: str
     eligible: bool
     reason: str
+    market: str = "unknown"
+    data_candidate: bool = False
 
 
 class MT5Broker:
@@ -66,28 +70,31 @@ class MT5Broker:
         if symbols is None:
             raise BrokerError("Instrument query failed")
         results = []
-        for symbol in symbols:
-            # Conservative broker metadata classification; names alone are never evidence.
-            metadata = " ".join((symbol.path or "", symbol.description or ""))
-            if not re.search(r"\b(?:crypto(?:currency|currencies)?|cryptos)\b", metadata, re.I):
-                reason = "Unclassified: no explicit cryptocurrency metadata; investigate"
+        for symbol in sorted(symbols, key=lambda item: priority(item._asdict())):
+            classification = classify(symbol._asdict())
+            reason = exclusion(classification, symbol.name, self.settings)
+            candidate = False
+            if reason:
+                pass
             elif symbol.trade_mode != self.api.SYMBOL_TRADE_MODE_FULL:
                 reason = "Not fully tradable"
             elif not self.api.symbol_select(symbol.name, True):
                 reason = "Cannot select instrument"
             elif any(not math.isfinite(v) or v <= 0 for v in (
                     symbol.volume_min, symbol.volume_max, symbol.volume_step,
-                    symbol.trade_tick_size, symbol.trade_contract_size)):
+                    symbol.trade_tick_size, symbol.trade_contract_size, symbol.point)):
                 reason = "Invalid contract specifications"
             else:
                 try:
-                    self.quote(symbol.name)
-                    # Python MT5 lacks a portable session-calendar API: do not infer
-                    # current market-open status from a fresh tick alone.
-                    reason = "Candidate only: trading session not verified"
+                    tick = self.quote(symbol.name)
+                    if (tick.ask-tick.bid)/tick.bid > getattr(self.settings, classification.market).max_spread_fraction:
+                        reason = 'Market-specific spread ceiling exceeded'
+                    else:
+                        candidate = True
+                        reason = "Data candidate only: broker session schedule and strategy approval unverified"
                 except BrokerError as exc:
                     reason = str(exc)
-            results.append(Discovery(symbol.name, False, reason))
+            results.append(Discovery(symbol.name, False, reason, classification.market, candidate))
         self.account()
         return results
 
@@ -104,7 +111,7 @@ class MT5Broker:
         self.account()
         if start.tzinfo is None or end.tzinfo is None or start >= end:
             raise ValueError("Provide an ordered timezone-aware interval")
-        mapping = {name: getattr(self.api, 'TIMEFRAME_' + name) for name in ("M5", "M15", "M30", "H1", "H4")}
+        mapping = {name: getattr(self.api, 'TIMEFRAME_' + name) for name in TIMEFRAME_SECONDS}
         if timeframe not in mapping:
             raise ValueError("Unsupported timeframe")
         data = self.api.copy_rates_range(symbol, mapping[timeframe], start, end)

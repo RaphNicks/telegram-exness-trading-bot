@@ -9,7 +9,7 @@ import math
 from pathlib import Path
 import sys
 
-SECONDS = {'M5': 300, 'M15': 900, 'M30': 1800, 'H1': 3600, 'H4': 14400}
+SECONDS = {'D1': 86400, 'M5': 300, 'M15': 900, 'M30': 1800, 'H1': 3600, 'H4': 14400}
 FIELDS = ['time_epoch', 'open', 'high', 'low', 'close', 'tick_volume', 'spread_points', 'real_volume']
 
 
@@ -27,6 +27,9 @@ def audit(folder):
     start, end = epoch(manifest['requested_start_utc']), epoch(manifest['requested_end_utc'])
     if start >= end:
         raise ValueError('Invalid requested interval')
+    market = manifest.get('market', 'legacy_crypto')
+    if market not in ('forex', 'crypto', 'legacy_crypto'):
+        raise ValueError('Unsupported or ambiguous market provenance')
     results, fingerprints = [], {}
     for dataset in manifest['datasets']:
         tf = dataset['timeframe']
@@ -54,7 +57,12 @@ def audit(folder):
                 valid = (all(math.isfinite(v) and v > 0 for v in (o, h, l, c))
                          and l <= min(o, c) <= max(o, c) <= h
                          and min(tick_volume, spread, real_volume) >= 0
-                         and start <= t and t + seconds <= end)
+                         and start <= t < end)
+                if tf == 'D1':
+                    boundary = dataset.get('broker_latest_bar_open_utc')
+                    valid = valid and boundary is not None and t < epoch(boundary)
+                else:
+                    valid = valid and t + seconds <= end
                 if not valid:
                     invalid += 1
                     continue
@@ -70,7 +78,8 @@ def audit(folder):
                 elif delta != seconds:
                     gaps += 1
                     missing += max(0, (delta - 1) // seconds)
-            if t % seconds:
+            # Forex bar anchors follow broker sessions, not universal UTC multiples.
+            if t % (60 if market == 'forex' else seconds):
                 off_grid += 1
             previous = last = t
             minimum = l if minimum is None else min(minimum, l)
@@ -91,9 +100,11 @@ def audit(folder):
             concerns.append('CONFLICTING SOURCE DUPLICATES')
         if dataset.get('invalid_ohlc_excluded', 0):
             concerns.append('SOURCE OHLC EXCLUDED')
+        if market == 'forex' and gaps:
+            concerns.append('INTERVAL DISCONTINUITIES: SESSION SCHEDULE UNVERIFIED')
         if first is not None and first - start > seconds:
             concerns.append('PARTIAL LEADING COVERAGE')
-        result = {'symbol': dataset['symbol'], 'timeframe': tf, 'rows': count,
+        result = {'symbol': dataset['symbol'], 'market': market, 'timeframe': tf, 'rows': count,
                   'checksum_ok': checksum_ok, 'invalid_rows': invalid, 'unordered_or_duplicate': unordered,
                   'off_grid_rows': off_grid, 'gap_intervals': gaps, 'missing_grid_slots': missing,
                   'span_days': (last + seconds - first) / 86400 if first is not None else None,
@@ -108,6 +119,7 @@ def audit(folder):
             fingerprints.setdefault((tf, digest.hexdigest()), []).append(dataset['symbol'])
     identical = [{'timeframe': tf, 'symbols': names} for (tf, _), names in fingerprints.items() if len(names) > 1]
     report = {'evidence': 'OFFLINE_AUDIT_OF_OWNER_COLLECTED_DATA',
+              'market': market, 'session_schedule_verified': False,
               'source_manifest_sha256': hashlib.sha256((folder / 'manifest.json').read_bytes()).hexdigest(),
               'requested_days': (end - start) / 86400, 'datasets': results,
               'identical_time_ohlc_histories': identical, 'research_approved': False,
@@ -116,7 +128,9 @@ def audit(folder):
                              'Spread points are not historical tick-level execution costs.',
                              'Audit covers exported valid rows; discarded source records cannot be recovered.']}
     lines = ['# Local CSV audit — not a backtest', '',
-             f'Requested days: {report["requested_days"]:.2f}', '',
+             f'Market: {market} (not pooled with other markets)',
+             f'Requested days: {report["requested_days"]:.2f}',
+             'Nominal missing slots may include market closures; broker schedule not verified.', '',
              '| Symbol | TF | Rows | SHA OK | Span days | Missing slots | Invalid/order/grid |',
              '|---|---|---:|---|---:|---:|---|']
     for r in results:
@@ -142,9 +156,9 @@ def main():
     args = parser.parse_args()
     folder = args.folder
     if folder is None:
-        candidates = sorted(p for p in Path('data').glob('exness-demo-*') if p.is_dir() and (p / 'REPORT.md').is_file())
+        candidates = sorted(p.parent for p in Path('data').glob('exness-demo-*/forex/REPORT.md'))
         if not candidates:
-            parser.error('No completed export found in ./data; use --folder')
+            parser.error('No completed Forex export found in ./data; use --folder explicitly for legacy/crypto')
         folder = candidates[-1]
     return audit(folder)
 
