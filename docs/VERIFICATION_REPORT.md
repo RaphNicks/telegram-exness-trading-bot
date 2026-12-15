@@ -67,3 +67,13 @@ an unclosed SQLite backup connection, relevant to Windows file locking. Explicit
 close and a regression test were added. This is a candidate fix, not proof of the
 Windows failure's cause. Consult subsequent CI before claiming Windows success.
 The local suite now contains 25 passing test methods.
+
+## Real-data collector addition
+
+Added scripts/collect_mt5_data.py and docs/DATA_COLLECTION.md following the owner's
+request to use real data only. Syntax compilation and CLI help were executed;
+Windows collection itself remains NOT VERIFIED. No mocked test was run for this
+addition. User-supplied Windows outputs report a connected Exness demo account,
+30 metadata-classified crypto symbols, four full-mode symbols, and recent valid
+quotes/history after refresh. These are owner-reported standalone checks, not
+agent-observed app integration, complete-history validation or execution evidence.
