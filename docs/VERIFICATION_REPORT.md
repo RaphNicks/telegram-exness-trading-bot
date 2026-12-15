@@ -1,5 +1,11 @@
 # Verification report — 2026-12-15
 
+> **Current status:** see [CURRENT_STATUS.md](CURRENT_STATUS.md). The original
+> foundation matrix below is retained as chronological evidence, not a current
+> feature list. Current source has schema 3 and 13 real local-state checks; the old
+> mock-based suite was removed. No trading strategy or order execution is approved.
+
+
 ## Evidence
 
 Dedicated GitHub repository confirmed using authenticated `gh repo view`:
@@ -135,3 +141,30 @@ is claimed. This research round closes without candidate promotion, strategy tun
 cost changes or reserved-test evaluation. No additional test/mock execution occurred
 in this documentation update. Trading remains disabled and application integration
 requirements remain outstanding.
+
+
+## Persistent read-only backend milestone
+
+Delivered schema 2->3 migrations, account-bound broker ledger and stable double-read
+observation, history upserts/checkpoints, explicit ownership/absence blockers,
+first-observed daily equity and latches, stop-risk valuation, read-only reconnect
+monitor, durable outbox, private ledger exports, forward instrument/quote records,
+strict explicit-facts offline portfolio simulation interface and local Windows
+lifecycle wrappers. All submission/close/modify paths remain absent or blocked.
+
+The old mock-based suite was REMOVED at the owner's request. Thirteen REAL local
+SQLite/filesystem/subprocess checks pass; no fake broker responses or synthetic
+market/trade fixtures were used. Offline CLI reports schema 3 and integrity OK.
+Source compilation, simulator help/schema and required-bundle refusal pass. No
+financial simulator output or actual broker order was produced in this environment.
+
+GitHub run 49564222127 for code commit 26860e3 passed Linux+Windows jobs. Windows
+also successfully installed/imported the official pinned MT5 wheel and parsed
+PowerShell scripts, WITHOUT connecting a terminal or running those wrappers:
+https://github.com/RaphNicks/telegram-exness-trading-bot/actions/runs/49564222127
+
+This does not verify actual broker ledger state, disconnect recovery, Telegram,
+numerical historical simulation, demo execution or unattended deployment. Detailed
+current acceptance boundaries: CURRENT_STATUS.md, LEDGER_RECONCILIATION.md and
+PORTFOLIO_SIMULATOR.md. No owner action is needed until the supervised actual
+integration attempt is agreed; no credentials should be sent through chat/GitHub.

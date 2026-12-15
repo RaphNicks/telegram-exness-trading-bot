@@ -18,3 +18,20 @@
   if closure is necessary. Never test closure on a live account.
 - **`.env` ignored:** expected; the application reads the process environment only.
 - **After restart:** entries are always blocked; no reconciliation success is claimed.
+
+
+## Read-only ledger/monitor additions
+
+- **Account/state binding mismatch:** use a distinct state directory for each demo
+  account and Telegram owner/bot. Do not delete financial state to bypass controls.
+- **MIDNIGHT_EQUITY_NOT_VERIFIED:** expected; first observation is not actual midnight
+  equity. It is a readiness blocker, not an instruction to edit the database.
+- **Tagged or absent position issues:** tags are not proof of ownership, and a missing
+  position is not automatically a completed bot trade. Manual review is needed.
+- **Old `/history` data:** history is a local observed account ledger, not guaranteed
+  complete lifetime history or a fresh broker query. Check last observation time.
+- **Stop marker present:** the explicit start wrapper clears only the graceful stop
+  request. It never clears emergency state or approves entries.
+- **Simulator refuses facts/bars:** do not insert zero fees, flat bars or today's
+  specifications to silence validation errors. Review PORTFOLIO_SIMULATOR.md and
+  obtain real facts or explicitly label an assumptions-based scenario.

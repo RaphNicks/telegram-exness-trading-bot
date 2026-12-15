@@ -1,57 +1,68 @@
-# Architecture / ADRs
+# Architecture and decisions
 
-## Implemented flow
+## Runtime flow (read-only)
 
-`cli -> Settings -> Store -> SafetyGate -> Controller -> MT5Broker (read only)`
+`CLI -> Settings -> Store/migrations -> BrokerMonitor -> Reconciler -> official MT5`
 
-Telegram's official HTTPS Bot API is accessed with Python's standard library.
-MT5 is injected into the adapter, allowing software tests without an installed
-terminal. Python's official MT5 package is an optional Windows dependency.
-SQLite writes use transactions; WAL supports consistent online backups.
+`CLI -> official Telegram long polling -> owner Controller -> read-only broker/ledger`
 
-| Module | Responsibility | Boundary |
+`healthy broker observation -> periodic MarketRecorder -> forward metadata/quote ledger`
+
+`SafetyGate` blocks every submission independently. There is no order_send route.
+
+## Components
+
+| Module | Implemented responsibility | Important boundary |
 |---|---|---|
-| config | immutable, range-checked process environment | no dotenv parsing; token excluded from repr |
-| storage | audit, safety state, intent uniqueness, backups | no credentials; schema v1 |
-| broker | identity, demo guard, reads and discovery | no order_send, no position mutation |
-| market_data | closed-bar validation and gap detection | no gap interpolation |
-| risk | pure demo sizing/preflight | caller-supplied state; no broker authorization |
-| safety | persistent pause/emergency | submit always raises |
-| telegram | private owner command routing and transport | no config mutation, no close commands |
-| cli | lifecycle, process lock, polling and redacted logs | no automatic strategy scanning |
+| config | immutable environment config and validated demo limits | secrets never in dotenv loader/log output |
+| migrations/storage | schema 1->2->3, transactional audit/state, backups, outbox | local private financial metadata; no secrets |
+| broker | expected demo identity, account, all/tagged positions, pending orders, history, bars/ticks, stop-risk valuation | official package only; no execution/mutation |
+| ledger | stable double-read protocol, history upserts/checkpoints, ownership/absence issues, daily observations | matching reads are not atomic broker reconciliation or execution approval |
+| monitor | serialized safe read-only reconnect/backoff and notifications | observes positions; does not manage their stops/exits |
+| data_engine | current forward specifications/universe/quote observations | not historical execution facts or session proof |
+| market_data | completed-candle validation and gap detection | no price interpolation |
+| risk | legacy pure preflight sizing building block | caller supplied state, no independent execution authorization |
+| safety | pause/emergency and unconditional submit refusal | no unlock/config bypass |
+| telegram | numeric private owner authorization, status/ledger controls | no closing, trading or mutable settings |
+| reporting | private observed ledger/deal exports | deal cash components are not round-trip strategy performance |
+| simulator/simulation_cli | strict offline linear-contract portfolio model with explicit facts | numerical execution NOT VERIFIED; not production backtester acceptance |
+| scripts/collect*, analyze*, screen*, diagnose* | standalone real-data research tools | scenarios/owner-reported results distinct from broker execution |
 
-## Decisions
+## Storage and safety
 
-1. **Use this dedicated repository and the Arena-provided branch.** The repository
-   was inspected with `gh repo view`; no unrelated implementation was touched.
-   A second branch was not created: this session must use its assigned branch.
-2. **Local Windows before VPS.** Windows terminal and Python must run on the same
-   machine for actual MT5 integration. CI/Linux is used for mocked tests only.
-3. **Fail closed before research.** No order submission exists until strategy,
-   reconciliation and execution verification are built. A configuration switch
-   cannot enable execution. All restarts pause; emergency state persists.
-4. **Conservative classification.** Explicit cryptocurrency metadata is necessary
-   but not sufficient. A fresh quote does not prove an open trading session.
-   The portable MT5 Python interface does not supply a complete session calendar;
-   all discovered candidates remain ineligible until a tested solution exists.
-5. **Secrets only through private process environment.** An example file is a
-   reference, not an automatic secret loader. Local account login is expected to
-   be established privately in the terminal, with exact login/server binding.
-6. **No synthetic profitability claims.** Test fixture account and price values
-   exist only to verify invariants, not to supply market evidence.
-7. **Serialized broker operations.** Single process and sequential polling avoid
-   concurrent MT5 calls. Persistent intent IDs are only a primitive; they do not
-   yet implement deal reconciliation or guarantee exactly-once execution.
+Schema 3 adds forward instrument version and quote observations to schema 2's accounts,
+snapshots, positions, pending/history orders, deals, runs/issues, checkpoints, daily
+observations, intent reservations and outbox. Account+ticket keys deduplicate history.
+Schema migrations use transactions; unsupported newer databases are not downgraded.
+Credentials are never database fields. Logs rotate; online backups include WAL state.
 
-## Planned, not implemented
+State directories bind to one expected demo login/server and one Telegram owner/bot.
+A local exclusive-create process lock prevents accidental duplicate local instances;
+it is not distributed or robust auto-recovery locking. Start always pauses and marks
+prior session observations invalid. Stale/failed reads cannot become a zero position
+count or zero risk approval. Emergency persists; no execution-unlock command exists.
 
-A data export pipeline will produce checksummed raw broker datasets and manifests.
-Independent candidate modules will feed an event-driven, cost-aware simulator.
-Only a versioned, approved strategy could produce proposals; independent broker-
-aware risk approval must precede an idempotent execution service. A ledger will
-reconcile positions, pending orders and deals before entries are possible.
+## Architectural decisions
 
-Future normalized schema migrations must add accounts, instruments, datasets,
-strategy versions, signals, orders, positions, deals, risk events, daily equity,
-permissions and health history. Current events/state are not a substitute for a
-complete trading ledger. Unsupported database versions are rejected.
+1. Dedicated existing repository and Arena-assigned branch, not another implementation.
+2. Local Windows first; no VPS, web dashboard, frontend host or cloud dependency.
+3. Official MT5/Telegram integrations only. No mocked broker path or fabricated prices.
+4. Old mock-based tests removed at owner's request. Real SQLite/filesystem/subprocess
+   checks remain, with actual broker integration explicitly unverified until performed.
+5. Conservative crypto metadata classification; names alone are not evidence.
+6. A fresh quote is not session-open proof; discovered symbols remain entry-ineligible.
+7. All broker calls serialized. Retries are safe reads only; no blind order resubmission.
+8. Magic/comment hints never prove ownership, especially on netting accounts.
+9. Research can conclude no edge. Negative initial findings do not justify tuning the
+   same validation set until it looks profitable. Final test stays reserved.
+10. Current forward specifications are not historical facts. Simulator inputs must
+    document conversions, margin/costs and model limitations explicitly.
+
+## Remaining engineering
+
+No approved strategy, submission/confirmation lifecycle, partial fills, close-all,
+stop modification, executable risk authorization, full historical fact-enrichment,
+round-trip performance ledger, tick exporter, signed/scheduled Windows service,
+VPS deployment or complete integration/recovery certification is claimed. Simulator
+currently needs synchronized symbols on one timeframe per run. A protocol-level
+read-only observation is not the same thing as safe order reconciliation.

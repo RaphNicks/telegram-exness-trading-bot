@@ -26,3 +26,15 @@ A narrower real-bar research screen is now implemented in
 See [EXPLORATORY_SCREENING.md](EXPLORATORY_SCREENING.md) for price-risk R units,
 explicit hypothetical costs, reserved test interval and omissions. Owner-reported empirical screening results are recorded in the research register;
 no trading strategy is selected.
+
+
+## Strict portfolio interface added
+
+`exness_bot.simulator` and `exness_bot.simulation_cli` now implement an offline
+account-currency linear-contract portfolio model with mandatory source-linked
+execution/FX/margin/cost facts. See [PORTFOLIO_SIMULATOR.md](PORTFOLIO_SIMULATOR.md).
+This is not the complete VERIFIED simulator required for acceptance: numerical
+execution on enriched real inputs, historical fact acquisition, trace verification,
+mixed-timeframe portfolios and actual broker stopout modeling remain outstanding.
+No new results or strategy promotion are claimed. The original full acceptance
+contract above remains unmet.

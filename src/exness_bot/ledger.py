@@ -55,6 +55,9 @@ class Reconciler:
         bound = self.store.get('ledger_account_key')
         if bound is not None and bound != key:
             raise BrokerError('State directory is bound to a different account; use a separate state directory')
+        prior_currency = self.store.db.execute('SELECT currency FROM accounts WHERE account_key=?', (key,)).fetchone()
+        if prior_currency is not None and prior_currency[0] != a.currency:
+            raise BrokerError('Account currency changed; refusing to mix ledger denominations')
         checkpoint = self.store.db.execute('SELECT history_through FROM ledger_checkpoints WHERE account_key=?', (key,)).fetchone()
         # Overlap handles repeated responses and recent corrections; unique tickets deduplicate.
         history_start = datetime.fromisoformat(checkpoint[0]) - timedelta(days=1) if checkpoint else started - timedelta(days=30)

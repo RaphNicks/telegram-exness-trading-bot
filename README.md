@@ -1,14 +1,17 @@
 # Independent Telegram / Exness MT5 bot
 
-**Status: foundation plus exploratory research tooling; not a completed trading system. DEMO ONLY, READ ONLY.**
+**Status: persistent read-only backend plus research tooling; not a completed trading system. DEMO ONLY, READ ONLY.**
 
 Local Windows first; no VPS, hosted frontend or cloud service is required for development.
 Repository: https://github.com/RaphNicks/telegram-exness-trading-bot
 
+[Current milestone, verified checks and remaining blockers](docs/CURRENT_STATUS.md)
+
 ## Implemented
 
 - Python 3.11–3.13 package with validated environment configuration; no runtime dependencies in offline mode.
-- SQLite schema v1: audit events, persistent safety state and unique intent reservations; backup API.
+- SQLite schema v3: migrations, account/position/order/deal ledger, observation issues,
+  forward instrument versions/quotes, daily observations, durable outbox and backups.
 - Rotating local logs, graceful polling shutdown, single-process state-directory lock.
 - Official MT5 package adapter: expected demo account binding, Exness identity check,
   account/position reads, metadata discovery, quote validation, historical bars API.
@@ -19,8 +22,13 @@ Repository: https://github.com/RaphNicks/telegram-exness-trading-bot
   spread, stale quotes, position count, daily equity loss and aggregate risk checks.
 - Official Telegram Bot API long polling; private-chat numeric owner authorization;
   read-only commands, persistent pause/emergency controls. No execution path.
-- 25 automated test methods covering mocked/software behaviour, not broker integration.
-- Windows foreground start and connection-check wrappers; CI for Linux/Windows.
+- 13 real SQLite/filesystem/subprocess checks; no broker mocks or synthetic market fixtures.
+  Historical mock-based suite removed at the owner’s request.
+- Read-only account-bound reconciliation and connection-monitor/retry loop; uncertain
+  ownership/absences and incomplete daily risk stay blocked.
+- Windows setup/private session/start/stop/verification wrappers; CI for Linux/Windows.
+- Strict offline linear-contract portfolio simulator with explicit cost/FX/margin
+  inputs and source checksums. Numerical execution on enriched real data NOT VERIFIED.
 - Standalone actual-demo data collector, offline integrity auditor, six fixed
   exploratory strategy screens and unchanged-trade diagnostics.
 - Owner-reported research: all six pooled validation outcomes negative under the
@@ -28,11 +36,12 @@ Repository: https://github.com/RaphNicks/telegram-exness-trading-bot
 
 ## Not implemented / not verified
 
-No selected strategy, complete broker-aware account simulator, automatic scans,
-order submission, position modification, confirmed close-all, trading ledger or
-live/demo account performance report pipeline. Actual historical CSVs reside on
+No selected strategy, complete VERIFIED broker-aware simulator, automatic trade
+signal scans, order submission, position modification, confirmed close-all, completed
+strategy-trade matching or verified strategy performance pipeline. Actual historical CSVs reside on
 the owner’s laptop; they are not committed or independently accessible here. The risk function is a tested building block, not a
-complete integrated risk service. The owner reports successful standalone actual
+complete executable risk service. The new ledger observes risk but cannot approve
+entries with unverified daily baseline/costs/ownership. The owner reports successful standalone actual
 MT5 reads/collection; backend broker integration and Telegram network integration
 remain unverified. Existing positions are **not** actively managed by this milestone.
 
@@ -44,6 +53,8 @@ complete account backtest is claimed.
 ## Navigation
 
 - [Architecture and decisions](docs/ARCHITECTURE.md)
+- [Persistent read-only ledger and recovery](docs/LEDGER_RECONCILIATION.md)
+- [Strict portfolio simulator and required facts](docs/PORTFOLIO_SIMULATOR.md)
 - [Verification and blockers](docs/VERIFICATION_REPORT.md)
 - [Research protocol and status](research/STRATEGY_RESEARCH.md)
 - [First research round: negative results and limitations](research/results/2026-12-15-owner-diagnostics.md)

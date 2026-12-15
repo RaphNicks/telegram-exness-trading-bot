@@ -9,19 +9,26 @@ handled. Arguments and configuration mutation are not supported.
 | /start, /status | demo/read-only status, fresh account read if connected, risk configuration |
 | /scan | one synchronous metadata discovery, recorded in audit; no orders |
 | /positions | read bot magic + TEB: comment positions; unknown if disconnected |
-| /performance, /history | explicitly unavailable; no fabricated zero returns |
-| /risk, /settings | validated configured limits; exposure is NOT reconciled |
+| /performance | observed ALL-account deal monetary components, explicitly not strategy returns |
+| /history | recent stored account deals, potentially stale; not completed bot trades |
+| /reconcile | request a real read-only monitor observation; no execution authorization |
+| /risk, /settings | validated limits; executable risk approval remains unavailable |
 | /pause | persist pause; does not modify positions |
 | /resume | always blocked pending research/reconciliation |
 | /emergency | persistent emergency latch; pause, audit and reply; positions preserved |
 | /closeall | disabled; no closing/confirmation workflow implemented yet |
 | /help | command list |
 
-Startup sends a read-only notice. Poll transport failures back off (max 60 seconds),
+Startup queues a read-only notice. State is bound to one owner and bot ID; a change
+requires a separate state directory, preventing reassignment of queued private data.
+/status also displays last-observation time and freshness (45-second threshold). Poll transport failures back off (max 60 seconds),
 pause and log a redacted error. Queued pre-start messages are skipped. Consumption
 is persisted before dispatch to prevent replay: a crash can lose an action, so a
 reply is not a substitute for checking resulting broker state. There are no trade,
-daily-summary, disconnect/reconnect or execution lifecycle notifications yet.
+daily-summary or execution lifecycle notifications yet. The persistent outbox now
+queues startup, observation failure/restoration, observed position/order changes and
+owner replies. Delivery is at-least-once for queued messages, not guaranteed while
+network/process is unavailable. No trading order can be retried by this mechanism.
 
 ## Owner connection sequence (for the later supervised session)
 

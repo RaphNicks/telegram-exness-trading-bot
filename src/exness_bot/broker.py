@@ -47,6 +47,7 @@ class MT5Broker:
         return account
 
     def quote(self, symbol):
+        self.account()
         tick = self.api.symbol_info_tick(symbol)
         if tick is None:
             raise BrokerError("Missing quote")
@@ -56,6 +57,7 @@ class MT5Broker:
         age = time.time() - tick.time
         if not 0 <= age <= self.settings.max_quote_age:
             raise BrokerError("Stale or future quote")
+        self.account()
         return tick
 
     def discover(self):
@@ -86,6 +88,7 @@ class MT5Broker:
                 except BrokerError as exc:
                     reason = str(exc)
             results.append(Discovery(symbol.name, False, reason))
+        self.account()
         return results
 
     def positions(self):
@@ -93,6 +96,7 @@ class MT5Broker:
         positions = self.api.positions_get()
         if positions is None:
             raise BrokerError("Position query failed")
+        self.account()
         return [p for p in positions if p.magic == self.settings.magic and
                 (p.comment or "").startswith("TEB:")]
 
@@ -106,6 +110,7 @@ class MT5Broker:
         data = self.api.copy_rates_range(symbol, mapping[timeframe], start, end)
         if data is None:
             raise BrokerError("Historical data unavailable")
+        self.account()
         return data
 
     def shutdown(self):
@@ -116,6 +121,7 @@ class MT5Broker:
         value = self.api.positions_get()
         if value is None:
             raise BrokerError("Position query failed; state is unknown")
+        self.account()
         return tuple(value)
 
     def pending_orders(self):
@@ -123,6 +129,7 @@ class MT5Broker:
         value = self.api.orders_get()
         if value is None:
             raise BrokerError("Pending order query failed; state is unknown")
+        self.account()
         return tuple(value)
 
     def deal_history(self, start, end):
@@ -130,6 +137,7 @@ class MT5Broker:
         value = self.api.history_deals_get(start, end)
         if value is None:
             raise BrokerError("Deal history query failed; state is unknown")
+        self.account()
         return tuple(value)
 
     def order_history(self, start, end):
@@ -137,6 +145,7 @@ class MT5Broker:
         value = self.api.history_orders_get(start, end)
         if value is None:
             raise BrokerError("Order history query failed; state is unknown")
+        self.account()
         return tuple(value)
 
     def position_risk(self, position):
