@@ -14,6 +14,7 @@ from .migrations import SCHEMA_VERSION
 from .broker import MT5Broker, BrokerError
 from .ledger import Reconciler, local_report
 from .monitor import BrokerMonitor
+from .data_engine import MarketRecorder
 from .reporting import export_ledger
 from .safety import SafetyGate
 from .telegram import Controller, TelegramAPI
@@ -21,7 +22,7 @@ from .telegram import Controller, TelegramAPI
 
 def main():
     parser = argparse.ArgumentParser(description='Demo-only, read-only Exness application')
-    parser.add_argument('command', choices=('check', 'mt5-check', 'reconcile-check', 'ledger-report', 'ledger-export', 'run', 'backup'))
+    parser.add_argument('command', choices=('check', 'mt5-check', 'reconcile-check', 'capture-market', 'ledger-report', 'ledger-export', 'run', 'backup'))
     args = parser.parse_args()
     try:
         settings = Settings.from_env()
@@ -64,14 +65,17 @@ def main():
             raise RuntimeError('MT5 integration requires Windows and an installed official MT5 terminal')
         import MetaTrader5 as mt5
         broker = MT5Broker(mt5, settings)
-        if args.command in ('mt5-check', 'reconcile-check'):
+        if args.command in ('mt5-check', 'reconcile-check', 'capture-market'):
             broker.connect()
             if args.command == 'mt5-check':
                 account = broker.account()
                 print(json.dumps({'environment': 'DEMO', 'currency': account.currency,
                     'discovery': [asdict(r) for r in broker.discover()]}, indent=2))
             else:
-                print(json.dumps(Reconciler(broker, store, settings).run(), indent=2, allow_nan=False))
+                observation = Reconciler(broker, store, settings).run()
+                if args.command == 'capture-market':
+                    observation = MarketRecorder(broker, store).capture()
+                print(json.dumps(observation, indent=2, allow_nan=False))
             return
         if (settings.state_dir / 'stop.request').exists():
             raise RuntimeError('A stop request exists; use the explicit Windows start wrapper to clear it')
@@ -89,6 +93,9 @@ def main():
             raise RuntimeError('State directory belongs to a different Telegram bot')
         store.set('telegram_bot_id', identity['id'])
         monitor = BrokerMonitor(broker, store, settings)
+        recorder = MarketRecorder(broker, store)
+        next_market_capture = 0
+        import time
         controller = Controller(settings, store, gate, broker, monitor)
         stop = threading.Event()
         signal.signal(signal.SIGINT, lambda *_: stop.set())
@@ -103,7 +110,14 @@ def main():
             if (settings.state_dir / 'stop.request').exists():
                 stop.set()
                 break
-            monitor.tick()
+            observation = monitor.tick()
+            if observation is not None and time.monotonic() >= next_market_capture:
+                try:
+                    recorder.capture()
+                except Exception as exc:
+                    store.set('market_observation', {'available': False, 'failure_class': type(exc).__name__})
+                    logging.warning('Market metadata observation failed (%s); entries blocked', type(exc).__name__)
+                next_market_capture = time.monotonic()+300
             try:
                 store.deliver_notifications(api, settings.owner_id)
                 updates = api.call('getUpdates', offset=offset, timeout=10, allowed_updates=['message'])

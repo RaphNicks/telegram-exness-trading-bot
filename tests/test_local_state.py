@@ -105,6 +105,18 @@ class LocalStateChecks(unittest.TestCase):
         finally:
             connection.close()
 
+    def test_version_two_migrates_to_market_tables(self):
+        connection = sqlite3.connect(':memory:')
+        try:
+            connection.executescript('BEGIN;'+MIGRATIONS[1]+MIGRATIONS[2]+'PRAGMA user_version=2;COMMIT;')
+            migrate(connection)
+            self.assertEqual(connection.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
+            tables = {r[0] for r in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            self.assertTrue({'instrument_versions', 'instruments_current', 'quote_observations'} <= tables)
+            self.assertEqual(connection.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+        finally:
+            connection.close()
+
     def test_newer_schema_is_rejected_without_downgrade(self):
         connection = sqlite3.connect(':memory:')
         try:

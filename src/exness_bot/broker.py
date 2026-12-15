@@ -161,3 +161,13 @@ class MT5Broker:
             raise BrokerError("Cannot value remaining stop risk in account currency")
         self.account()
         return -value
+
+    def ticks(self, symbol, start, end):
+        self.account()
+        if start.tzinfo is None or end.tzinfo is None or start >= end:
+            raise ValueError("Provide an ordered timezone-aware interval")
+        value = self.api.copy_ticks_range(symbol, start, end, self.api.COPY_TICKS_ALL)
+        if value is None:
+            raise BrokerError("Historical ticks unavailable")
+        self.account()
+        return value

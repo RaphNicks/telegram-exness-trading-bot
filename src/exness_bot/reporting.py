@@ -14,9 +14,10 @@ def export_ledger(store, root: Path):
     folder = root / ('ledger-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
     folder.mkdir(parents=True, exist_ok=False)
     (folder / 'observation.json').write_text(json.dumps(local_report(store), indent=2, allow_nan=False), encoding='utf-8')
-    tables = ('broker_positions', 'broker_orders', 'broker_deals', 'broker_order_history')
+    tables = ('broker_positions', 'broker_orders', 'broker_deals', 'broker_order_history', 'instrument_versions', 'instruments_current', 'quote_observations')
     for table in tables:
-        cursor = store.db.execute(f'SELECT * FROM {table} WHERE account_key=? ORDER BY ticket', (key,))
+        order = 'ticket' if table.startswith('broker_') else 'symbol'
+        cursor = store.db.execute(f'SELECT * FROM {table} WHERE account_key=? ORDER BY {order}', (key,))
         names = [d[0] for d in cursor.description]
         with (folder / (table+'.csv')).open('w', newline='', encoding='utf-8') as handle:
             writer = csv.writer(handle)

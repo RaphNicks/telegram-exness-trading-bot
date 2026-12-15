@@ -104,3 +104,25 @@ persistence and an actual CLI process. No broker/Telegram mocks, synthetic price
 synthetic financial trades or fabricated integration evidence were used. Windows
 migration, actual MT5 reconciliation, connection recovery and message delivery remain
 NOT VERIFIED pending execution in the real integration environment.
+
+## Schema 3: forward market observations
+
+A subsequent transactional migration adds instrument_versions, instruments_current
+and quote_observations. `exness-bot capture-market` first performs a real read-only
+ledger observation, then records current metadata-classified crypto specifications
+(including non-full-mode exclusions) and fresh quote observations where available.
+The normal healthy run loop also attempts this every five minutes. No historical
+coverage, bid/ask reconstruction or session-open proof is inferred.
+
+Metadata fingerprints include trading specifications/valuation fields, not live
+bid/ask/time or session volume counters. Version changes and removed/unclassified
+symbols are audited. Tick values can change with conversion rates and produce new
+versions; storage growth must be monitored. Old records are retained, not deleted.
+These are time-stamped FORWARD snapshots, not verified specifications for older bars.
+Quote failures are recorded as unknown, never invented prices. All instruments remain
+execution-ineligible. Export includes the new tables; protect it as financial data.
+
+The adapter also exposes official copy_ticks_range reads with timezone-aware bounds
+and unknown-on-failure behavior. A bulk tick-export CLI/scheduler and per-tick data
+quality validation are not implemented. Real market-recorder/tick retrieval is NOT
+VERIFIED here. Current local suite has 13 actual state checks including schema 2->3.
