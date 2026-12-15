@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools==75.6.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "telegram-exness-trading-bot"
+version = "0.1.0"
+description = "Safety-gated, local Windows first Exness demo research and control application"
+requires-python = ">=3.11,<3.14"
+dependencies = []
+
+[project.optional-dependencies]
+mt5 = ["MetaTrader5==5.0.5488; sys_platform == 'win32'"]
+
+[project.scripts]
+exness-bot = "exness_bot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
