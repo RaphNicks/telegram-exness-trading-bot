@@ -91,3 +91,19 @@ Added scripts/analyze_mt5_data.py to inspect those files locally without uploadi
 or connecting to MT5. Syntax compilation and --help succeeded here. Actual audit
 results remain pending execution on the owner's files. No synthetic/mock test was
 used. No backtest, profitability or execution readiness is claimed.
+
+## Owner-reported CSV audit and exploratory screening implementation
+
+Owner supplied the offline audit report: all 20 checksum comparisons true; zero
+invalid/order/grid rows; no identical time+OHLC histories; about 58.25 days coverage,
+with four internal M5 missing slots per symbol. Partial leading coverage remains.
+This is owner-reported evidence, not direct access to raw broker files.
+
+Added scripts/screen_mt5_strategies.py with six fixed exploratory hypotheses,
+next-bar side-aware modeled fills, stop-first ambiguity, explicit scenario costs,
+train/validation metrics, reserved final test interval and trade/period exports.
+This is NOT the required complete broker-specification-aware simulator. It reports
+normalized price-risk R, not account-currency returns, and cannot approve trading.
+Syntax compilation and --help succeeded; execution on actual CSVs and numerical
+behaviour are NOT VERIFIED here. No mocks/synthetic fixtures were used or run for
+this addition. See docs/EXPLORATORY_SCREENING.md for the limitations.

@@ -15,3 +15,11 @@ gross/net account-currency P&L, R multiple, exit reason and ambiguity flag.
 Daily/monthly exports must include start/end equity, realized/unrealized attribution,
 net costs and drawdown. Markdown reports must label evidence as ACTUAL HISTORICAL,
 SYNTHETIC SOFTWARE FIXTURE, DEMO FORWARD, or LIVE (prohibited in development).
+
+## Exploratory screen added later
+
+A narrower real-bar research screen is now implemented in
+`scripts/screen_mt5_strategies.py`. It is not the complete simulator described above.
+See [EXPLORATORY_SCREENING.md](EXPLORATORY_SCREENING.md) for price-risk R units,
+explicit hypothetical costs, reserved test interval and omissions. No empirical
+screening results have been received and no trading strategy is selected.

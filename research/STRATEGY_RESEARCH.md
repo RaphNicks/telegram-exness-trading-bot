@@ -71,3 +71,20 @@ Datasets: **none**. Backtests: **none**. Forward tests: **none**. Live tests: pr
 Open questions: usable history length, crypto metadata quality, session detection,
 historical spreads/swaps/commissions, currency conversion, gap execution, netting
 account ownership, and availability of tick data. No empirical edge is established.
+
+## Implementation update: exploratory screen
+
+The owner-reported real collection covers about 58.25 days (October 18–December 15,
+2026) across four currently full-mode crypto symbols; requested earlier coverage
+was unreturned. Reported local audit found matching checksums, no invalid/order/grid
+rows and no identical price histories. Four internal M5 slots per symbol were missing.
+These are owner-reported audit outputs; raw data have not been independently read here.
+
+`scripts/screen_mt5_strategies.py` now implements fixed exploratory versions of all
+six hypotheses. See docs/EXPLORATORY_SCREENING.md for exact conventions, exclusions
+and important differences from a full account simulator. No empirical screening
+results are available yet. H4 is skipped at fewer than 1000 bars. Only train and
+validation are scored; the final 20% remains reserved. All scenarios require explicit
+hypothetical cost inputs; no verified cost-adjusted edge or strategy approval exists.
+The earlier "Datasets: none" statement records the initial state in this development
+environment, not the subsequent owner-reported laptop collection.
